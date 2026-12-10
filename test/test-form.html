@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>AutoFill By AI – Test Form</title>
+  <style>
+    body { font: 14px system-ui, sans-serif; max-width: 860px; margin: 24px auto; padding: 0 16px; }
+    fieldset { border: 1px solid #ddd; border-radius: 10px; margin-bottom: 18px; padding: 14px 18px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 18px; }
+    label { display: block; font-weight: 600; margin-bottom: 4px; }
+    input, select, textarea { width: 100%; padding: 7px 9px; box-sizing: border-box; }
+    input[type=checkbox], input[type=radio] { width: auto; }
+    small { color: #666; }
+    .row-label { font-weight: 600; }
+    .prefix { display: flex; gap: 6px; align-items: center; }
+    .prefix span { padding: 7px; background: #eee; border-radius: 4px; }
+    #log { white-space: pre-wrap; background: #f6f6f6; padding: 10px; border-radius: 8px; font: 12px monospace; }
+    .editor { border: 1px solid #ccc; min-height: 60px; padding: 8px; border-radius: 4px; }
+    .fake-radio input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .fake-radio label { display: inline-block; padding: 5px 10px; border: 1px solid #999; border-radius: 20px; font-weight: 400; }
+  </style>
+</head>
+<body>
+  <h1>Registration (test page)</h1>
+  <p>Load the extension, open this file, click <b>Fill this page</b>. Expected: one consistent person, BD phone with 11 digits, gmail address, valid selects.</p>
+
+  <form id="f" onsubmit="event.preventDefault(); dump();">
+    <fieldset>
+      <legend>Personal information</legend>
+      <div class="grid">
+        <div><label for="fn">First name</label><input id="fn" name="first_name" required /></div>
+        <div><label for="ln">Last name</label><input id="ln" name="last_name" required /></div>
+        <div><label for="full">Full name</label><input id="full" placeholder="Please enter your name" /></div>
+        <div><div class="row-label">Father's name</div><input name="father" /></div>
+        <div><label for="em">Email address</label><input id="em" type="email" name="email" /></div>
+        <div><label for="em2">Confirm email</label><input id="em2" type="email" name="email_confirm" /></div>
+        <div><label for="ph">Mobile number</label><input id="ph" type="tel" name="mobile" placeholder="01XXXXXXXXX" maxlength="11" /><small>11 digits, Bangladeshi number</small></div>
+        <div><label for="ph2">WhatsApp</label><div class="prefix"><span>+880</span><input id="ph2" name="whatsapp" placeholder="1XXXXXXXXX" /></div></div>
+        <div><label for="dob">Date of birth</label><input id="dob" type="date" name="dob" /></div>
+        <div><label for="dob2">Birthday (text)</label><input id="dob2" placeholder="DD/MM/YYYY" /></div>
+        <div><label for="age">Age</label><input id="age" type="number" min="18" max="60" /></div>
+        <div>
+          <label for="gender">Gender</label>
+          <select id="gender" name="gender"><option value="">-- Select --</option><option value="m">Male</option><option value="f">Female</option><option value="o">Other</option></select>
+        </div>
+        <div>
+          <label for="blood">Blood group</label>
+          <select id="blood"><option value="">Choose…</option><option>A+</option><option>A-</option><option>B+</option><option>O+</option><option>AB+</option></select>
+        </div>
+        <div>
+          <label for="rel">Religion</label>
+          <select id="rel"><option value="">Select religion</option><option>Islam</option><option>Hinduism</option><option>Christianity</option><option>Buddhism</option></select>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Address</legend>
+      <div class="grid">
+        <div><label for="a1">Street address</label><input id="a1" autocomplete="address-line1" /></div>
+        <div><label for="a2">Apartment / Flat</label><input id="a2" /></div>
+        <div><label for="city">City</label><input id="city" /></div>
+        <div><label for="state">State / Division</label><input id="state" /></div>
+        <div><label for="zip">Postal code</label><input id="zip" /></div>
+        <div>
+          <label for="country">Country</label>
+          <select id="country"><option value="">Select country</option><option value="BD">Bangladesh</option><option value="IN">India</option><option value="US">United States</option><option value="GB">United Kingdom</option></select>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Account</legend>
+      <div class="grid">
+        <div><label for="un">Username</label><input id="un" name="username" maxlength="16" /></div>
+        <div><label for="web">Website</label><input id="web" type="url" /></div>
+        <div><label for="pw">Password</label><input id="pw" type="password" /></div>
+        <div><label for="pw2">Confirm password</label><input id="pw2" type="password" /></div>
+        <div><label for="co">Company name</label><input id="co" /></div>
+        <div><label for="job">Job title</label><input id="job" /></div>
+        <div><label for="appt">Preferred appointment</label><input id="appt" type="datetime-local" /></div>
+        <div><label for="color">Favourite colour</label><input id="color" type="color" /></div>
+        <div><label for="pin">Post code (pattern 4 digits)</label><input id="pin" pattern="\d{4}" /></div>
+        <div><label for="card">Card number</label><input id="card" autocomplete="cc-number" /><small>Should be skipped</small></div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Preferences</legend>
+      <p class="row-label">How did you hear about us?</p>
+      <label><input type="radio" name="source" value="google" /> Google</label>
+      <label><input type="radio" name="source" value="facebook" /> Facebook</label>
+      <label><input type="radio" name="source" value="friend" /> A friend</label>
+
+      <p class="row-label">Marital status (custom styled radios)</p>
+      <div class="fake-radio" role="radiogroup">
+        <input type="radio" id="ms1" name="marital" value="single" /><label for="ms1">Single</label>
+        <input type="radio" id="ms2" name="marital" value="married" /><label for="ms2">Married</label>
+      </div>
+
+      <p><label><input type="checkbox" name="newsletter" /> Subscribe to newsletter</label></p>
+      <p><label><input type="checkbox" name="terms" required /> I agree to the Terms &amp; Conditions</label></p>
+
+      <label for="msg">Tell us why you want to join</label>
+      <textarea id="msg" rows="3" maxlength="300"></textarea>
+
+      <p class="row-label">Short bio (contenteditable)</p>
+      <div class="editor" contenteditable="true" aria-label="Short bio"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Controlled input (React-style)</legend>
+      <label for="ctl">Nickname (value tracked by script)</label>
+      <input id="ctl" />
+      <small id="ctlEcho">Script saw: (nothing)</small>
+    </fieldset>
+
+    <button type="submit">Submit (shows values below)</button>
+  </form>
+
+  <h3>Submitted values</h3>
+  <div id="log">Click submit after filling.</div>
+
+  <script>
+    // Simulates a framework that only learns values through input events.
+    let tracked = '';
+    document.getElementById('ctl').addEventListener('input', (e) => {
+      tracked = e.target.value;
+      document.getElementById('ctlEcho').textContent = 'Script saw: ' + tracked;
+    });
+    function dump() {
+      const data = {};
+      for (const el of document.getElementById('f').elements) {
+        if (!el.name && !el.id) continue;
+        const key = el.name || el.id;
+        if (el.type === 'radio') { if (el.checked) data[key] = el.value; continue; }
+        if (el.type === 'checkbox') { data[key] = el.checked; continue; }
+        if (el.tagName === 'BUTTON') continue;
+        data[key] = el.value;
+      }
+      data.bio = document.querySelector('.editor').textContent;
+      data.trackedNickname = tracked;
+      const phone = (data.mobile || '').replace(/\D/g, '');
+      data._checks = {
+        bdPhone11: /^01[3-9]\d{8}$/.test(phone),
+        gmail: /@gmail\.com$/.test(data.email || ''),
+        emailsMatch: data.email === data.email_confirm,
+        passwordsMatch: document.getElementById('pw').value === document.getElementById('pw2').value,
+        cardSkipped: document.getElementById('card').value === ''
+      };
+      document.getElementById('log').textContent = JSON.stringify(data, null, 2);
+    }
+  </script>
+</body>
+</html>

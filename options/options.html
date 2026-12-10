@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AutoFill By AI – Settings</title>
+  <link rel="stylesheet" href="../lib/theme.css" />
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <img src="../icons/icon128.png" alt="" class="logo" />
+      <div>
+        <h1>Set up AutoFill By AI</h1>
+        <p>Connect your own AI provider for smart, context-aware form filling. Without a key, the extension still works with built-in realistic sample data.</p>
+      </div>
+    </header>
+
+    <section class="card">
+      <h2><span class="step">1</span> AI provider</h2>
+
+      <div class="field">
+        <label for="provider">Provider</label>
+        <select id="provider">
+          <option value="openai">OpenAI (ChatGPT)</option>
+          <option value="anthropic">Anthropic (Claude)</option>
+          <option value="gemini">Google Gemini</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="apiKey">API key</label>
+        <div class="row">
+          <input id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your API key" />
+          <button id="toggleKey" class="btn" type="button" aria-label="Show API key">Show</button>
+        </div>
+        <p class="help">Get a key: <a id="keyLink" href="#" target="_blank" rel="noopener noreferrer">provider dashboard</a>. The key is stored only on this device.</p>
+      </div>
+
+      <div class="field">
+        <label for="model">Model</label>
+        <div class="row">
+          <select id="model" disabled>
+            <option value="">Load models first</option>
+          </select>
+          <button id="loadModels" class="btn" type="button">
+            <span class="spinner" aria-hidden="true"></span>
+            <span class="label">Load models</span>
+          </button>
+        </div>
+        <p id="modelStatus" class="help" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="actions">
+        <button id="save" class="btn primary" type="button">Save</button>
+        <button id="test" class="btn" type="button">
+          <span class="spinner" aria-hidden="true"></span>
+          <span class="label">Test connection</span>
+        </button>
+        <button id="removeKey" class="btn danger" type="button">Remove key</button>
+        <span id="saveStatus" class="status" role="status" aria-live="polite"></span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2><span class="step">2</span> Filling preferences</h2>
+
+      <div class="field">
+        <label for="country">Country for phone numbers &amp; addresses</label>
+        <select id="country">
+          <option value="auto">Auto-detect from the page (recommended)</option>
+        </select>
+        <p class="help">Auto-detect looks at phone placeholders (e.g. +880), country fields, page language and domain. Falls back to Bangladesh.</p>
+      </div>
+
+      <label class="switch"><input type="checkbox" id="useAI" /> <span>Use AI when a key is set (otherwise built-in data only)</span></label>
+      <label class="switch"><input type="checkbox" id="onlyEmpty" /> <span>Only fill empty fields</span></label>
+      <label class="switch"><input type="checkbox" id="highlight" /> <span>Highlight filled fields</span></label>
+      <label class="switch"><input type="checkbox" id="skipPasswords" /> <span>Skip password fields</span></label>
+    </section>
+
+    <section class="card note">
+      <h2>Privacy</h2>
+      <p>When AI is on, only field descriptions (labels, placeholders, option lists), the page title and its domain are sent to the provider you choose. Existing field values, passwords and payment fields are never sent. There is no AutoFill By AI server, no analytics and no tracking. <a href="../privacy.html" target="_blank">Privacy policy</a></p>
+    </section>
+
+    <footer>AutoFill By AI · v<span id="version"></span> · Shortcut <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> (change at <code>chrome://extensions/shortcuts</code>)</footer>
+  </div>
+
+  <script type="module" src="options.js"></script>
+</body>
+</html>

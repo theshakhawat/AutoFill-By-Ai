@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AutoFill By AI – Privacy Policy</title>
+  <style>
+    body { font: 15px/1.6 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; max-width: 760px; margin: 0 auto; padding: 32px 20px 60px; color: #111827; }
+    h1 { font-size: 26px; margin-bottom: 4px; }
+    h2 { font-size: 18px; margin-top: 28px; }
+    .muted { color: #6b7280; }
+    @media (prefers-color-scheme: dark) { body { background: #111318; color: #e5e7eb; } .muted { color: #9ca3af; } a { color: #a5b4fc; } }
+  </style>
+</head>
+<body>
+  <h1>AutoFill By AI – Privacy Policy</h1>
+  <p class="muted">Last updated: December 10, 2026</p>
+
+  <p>AutoFill By AI ("the extension") fills web forms with realistic sample data when you click it. This policy explains what data the extension handles.</p>
+
+  <h2>Summary</h2>
+  <ul>
+    <li>The extension has no server of its own. It does not collect, store, sell or share your personal data.</li>
+    <li>It does not use analytics, tracking or advertising.</li>
+    <li>It only runs on a page when you click the extension button or press its keyboard shortcut.</li>
+  </ul>
+
+  <h2>Data stored on your device</h2>
+  <p>Your settings (chosen AI provider, model, preferences) and your API key(s) are saved with <code>chrome.storage.local</code> on your own computer. They are not synced to your Google account and are never sent to us. You can delete a key at any time with "Remove key" on the Settings page, or by uninstalling the extension.</p>
+
+  <h2>Data sent to the AI provider you choose</h2>
+  <p>Only if you add your own API key and AI is turned on, the extension sends a request directly from your browser to the provider you selected (OpenAI, Anthropic or Google). That request contains:</p>
+  <ul>
+    <li>descriptions of the empty form fields on the current page: their labels, placeholders, field names, helper text, input types, constraints and the option lists of drop-downs/radio buttons;</li>
+    <li>the page title and domain name, and the detected country (for phone/address formats).</li>
+  </ul>
+  <p>It never sends: values already typed into fields, password fields, payment/credit card fields, cookies, browsing history or the rest of the page content. Your API key is sent only to the provider it belongs to, to authenticate the request. The provider's own privacy policy applies to the data it receives:
+    <a href="https://openai.com/policies/privacy-policy" target="_blank" rel="noopener noreferrer">OpenAI</a>,
+    <a href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noopener noreferrer">Anthropic</a>,
+    <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google</a>.</p>
+  <p>Without an API key, everything happens locally on your device and nothing is sent anywhere.</p>
+
+  <h2>Permissions</h2>
+  <ul>
+    <li><strong>activeTab</strong> and <strong>scripting</strong>: to read the form fields and fill them on the tab you clicked the extension on, only at that moment.</li>
+    <li><strong>storage</strong>: to save your settings and API key locally.</li>
+    <li><strong>Access to api.openai.com, api.anthropic.com and generativelanguage.googleapis.com</strong>: to talk to the AI provider you selected.</li>
+  </ul>
+
+  <h2>Limited Use</h2>
+  <p>The use of information received by the extension adheres to the Chrome Web Store User Data Policy, including the Limited Use requirements. Data is used only to provide the form-filling feature and is not transferred, sold or used for any other purpose.</p>
+
+  <h2>Children</h2>
+  <p>The extension is a developer and testing tool and is not directed at children.</p>
+
+  <h2>Changes</h2>
+  <p>If this policy changes, the updated version will be published at this address with a new "Last updated" date.</p>
+
+  <h2>Contact</h2>
+  <p>Questions? Contact the developer through the support link on the extension's Chrome Web Store page.</p>
+</body>
+</html>
