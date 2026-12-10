@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Multi-step form fixture</title>
+</head>
+<body>
+  <form id="wizard" onsubmit="event.preventDefault()">
+    <div id="step1">
+      <h2>Step 1 – About you</h2>
+      <label for="name">Full name</label> <input id="name" />
+      <label for="email">Email</label> <input id="email" type="email" />
+      <button type="button" id="next">Next</button>
+    </div>
+    <div id="step2" hidden>
+      <h2>Step 2 – Contact</h2>
+      <label for="phone">Mobile number</label> <input id="phone" type="tel" placeholder="01XXXXXXXXX" />
+      <label for="confirm-name">Confirm your full name</label> <input id="confirm-name" />
+      <label for="country">Country</label>
+      <select id="country"><option value="">Select</option></select>
+    </div>
+  </form>
+  <script>
+    document.getElementById('next').addEventListener('click', () => {
+      document.getElementById('step1').hidden = true;
+      document.getElementById('step2').hidden = false;
+      // Options arrive a little later, like a dependent drop-down loaded from an API.
+      setTimeout(() => {
+        const sel = document.getElementById('country');
+        for (const [v, t] of [['BD', 'Bangladesh'], ['IN', 'India']]) sel.add(new Option(t, v));
+      }, 200);
+    });
+  </script>
+</body>
+</html>

@@ -37,6 +37,8 @@ test('classifier maps common labels to the right type', () => {
     Country: 'country',
     Nationality: 'nationality',
     'Company name': 'company',
+    'Law firm': 'company',
+    'Confirm your full name': 'full_name',
     'Job title': 'job_title',
     Designation: 'job_title',
     Website: 'website',

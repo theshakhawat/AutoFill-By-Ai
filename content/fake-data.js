@@ -305,7 +305,7 @@
     ['phone', /phone|mobile|\bcell|\btel\b|telephone|whats\s?app|contact.?(no|num)|bkash|nagad|rocket|msisdn/],
     ['father_name', /father|husband|guardian/],
     ['mother_name', /mother|\bwife\b|spouse/],
-    ['company', /company|organi[sz]ation|employer|business.?name|firm|workplace/],
+    ['company', /company|organi[sz]ation|employer|business.?name|\bfirm\b|workplace/],
     ['job_title', /job.?title|designation|occupation|profession|position|\brole\b|job\b/],
     ['honorific', /salutation|honorific|prefix|\btitle\b/],
     ['first_name', /first.?name|given.?name|\bfname\b|forename|firstname|\bfirst\b|name.?first/],
@@ -576,14 +576,26 @@
   function valueFor(f, persona) {
     const type = f.guess || classify(f);
     if (type === 'skip') return null;
-    if (f.kind === 'checkbox') return checkboxFor(f);
-    if (f.kind === 'select' || f.kind === 'radio') return optionFor(type, f, persona);
+    if (f.kind === 'file') return 'generated-file'; // the file itself is made by content/files.js
+    if (f.kind === 'checkbox' || f.kind === 'aria-checkbox') return checkboxFor(f);
+    if (f.kind === 'select' || f.kind === 'radio' || f.kind === 'aria-select' || f.kind === 'aria-radio') return optionFor(type, f, persona);
+    if (f.kind === 'combobox') {
+      // Options aren't known until the list opens: give a sensible search text ('' = just pick the first option).
+      const t = ['country', 'nationality', 'city', 'state', 'gender', 'religion', 'blood', 'marital', 'job_title', 'company', 'university'].includes(type)
+        ? textFor(type, f, persona)
+        : '';
+      return t || '';
+    }
     if (f.kind === 'color') return '#' + rand(0, 0xffffff).toString(16).padStart(6, '0');
     if (f.kind === 'range') return numberFor('number', f, persona);
     if (f.kind === 'number') return numberFor(type, f, persona);
     if (['date', 'month', 'week', 'datetime-local', 'time'].includes(f.kind)) {
       const d = type === 'dob' ? persona.dob : futureDate(60);
       return dateForType(f.kind, d);
+    }
+    // Text boxes that hold a date (read-only date pickers, "Start date", "Appointment date"…).
+    if (f.readonlyPicker || (type !== 'dob' && /\bdate\b/i.test(f.label || '') && f.kind === 'text')) {
+      return dateForText(type === 'dob' ? persona.dob : futureDate(60), f.placeholder);
     }
     let v = textFor(type, f, persona);
     if (v === null) v = genericText(f);

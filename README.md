@@ -12,7 +12,7 @@
 <p align="center">
   <img alt="Manifest V3" src="https://img.shields.io/badge/Chrome-Manifest%20V3-4f46e5?logo=googlechrome&logoColor=white" />
   <img alt="Vanilla JS" src="https://img.shields.io/badge/JavaScript-no%20build%20step-f7df1e?logo=javascript&logoColor=black" />
-  <img alt="Version" src="https://img.shields.io/badge/version-1.2.0-7c3aed" />
+  <img alt="Version" src="https://img.shields.io/badge/version-1.3.0-7c3aed" />
   <a href="https://github.com/theshakhawat/AutoFill-By-Ai/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/theshakhawat/AutoFill-By-Ai/actions/workflows/ci.yml/badge.svg" /></a>
   <img alt="Privacy" src="https://img.shields.io/badge/tracking-none-16a34a" />
 </p>
@@ -32,6 +32,11 @@
 - **Choose your AI**: pick a provider, paste a key and click **Load models**. The list shows only **fast text models**; image, audio, embedding, vision and slow reasoning models are hidden. A checkbox shows every text model if you want them.
 - **Works without AI**: a built-in generator fills the form when there's no key, and fills any field the AI got wrong.
 - **Undo**: puts back what was in each field before the fill.
+- **Custom drop-downs and Google Forms**: fills ARIA radio groups, checkboxes and list boxes, Headless UI / MUI-style comboboxes, React-Select, Select2 / Chosen, and read-only date pickers such as flatpickr.
+- **Multi-step forms**: after a fill, the extension watches the page for 3 minutes. When the next step or new fields appear, it fills them as the **same person** ("Filled 3 more fields").
+- **Fill this field**: right-click any input and choose **Fill this field** to refill just that one, even if it already has text.
+- **Regenerate**: the notification has a **Regenerate** button that clears the fill and starts again with a new person.
+- **File uploads**: attaches a sample avatar (PNG/JPEG with the person's initials), a one-page CV as a PDF, or a TXT/CSV file, depending on the field's `accept` attribute. All files are made in the browser.
 
 ## 🤖 AI providers
 
@@ -57,6 +62,8 @@
 | Text inputs | name, email, phone, username, password, URL, number, date/time, color |
 | Choices | `<select>` (single & multiple), radio groups, checkboxes (accepts terms and conditions, skips newsletter sign-ups) |
 | Long text | `<textarea>`, `contenteditable` rich-text editors |
+| Custom widgets | Google Forms questions, `role=radio/checkbox/listbox/combobox`, React-Select, Select2 / Chosen, read-only date pickers |
+| Files | `type=file`: images, PDF, TXT, CSV (other file types are skipped) |
 | Skipped on purpose | payment and credit-card fields, CAPTCHAs, search boxes, hidden/disabled/read-only fields |
 
 ## 🚀 Install (developer mode)
@@ -116,6 +123,8 @@ background/service-worker.js  (icon spinner starts)
 │   ├── phone-rules.js         # dial codes & mobile formats for 35 countries
 │   ├── fake-data.js           # field classifier + realistic local data generator
 │   ├── filler.js              # framework-safe value setting, highlight, undo
+│   ├── widgets.js             # ARIA / Google Forms / React-Select / Select2 widgets
+│   ├── files.js               # sample avatar, PDF CV and text files for upload fields
 │   ├── toast.js               # bottom-right notification (Shadow DOM)
 │   └── main.js                # scan() / fill() entry points + AI value validation
 ├── offscreen/                 # plays the "done" sound (WebAudio, no audio files)

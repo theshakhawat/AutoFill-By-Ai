@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Custom widgets fixture</title>
+  <style>
+    body { font: 14px system-ui, sans-serif; max-width: 760px; margin: 20px auto; }
+    section { border: 1px solid #ddd; border-radius: 8px; padding: 12px 16px; margin: 12px 0; }
+    [role=radio], [role=checkbox] { display: inline-block; padding: 4px 10px; border: 1px solid #999; border-radius: 16px; margin: 3px; cursor: pointer; }
+    [aria-checked=true] { background: #4f46e5; color: #fff; }
+    .popup { border: 1px solid #aaa; background: #fff; position: absolute; }
+    .popup [role=option] { padding: 4px 10px; cursor: pointer; }
+    .rs-control { border: 1px solid #aaa; padding: 4px; display: flex; gap: 6px; }
+    .rs-control input { border: none; outline: none; width: 120px; }
+    .rs-singleValue { font-weight: 600; }
+    .rs-menu { border: 1px solid #aaa; }
+    .rs-menu [role=option] { padding: 4px 10px; }
+    .select2 { display: inline-block; border: 1px solid #aaa; padding: 4px 10px; min-width: 120px; }
+    .visually-hidden { position: absolute; clip: rect(0 0 0 0); width: 1px; height: 1px; overflow: hidden; }
+  </style>
+</head>
+<body>
+  <h1>Widgets</h1>
+  <div role="list">
+    <!-- Google-Forms-style radio question -->
+    <section role="listitem">
+      <div role="heading" aria-level="3">What is your gender?</div>
+      <div role="radiogroup" id="gf-gender">
+        <div role="radio" aria-checked="false" data-value="Male" aria-label="Male">Male</div>
+        <div role="radio" aria-checked="false" data-value="Female" aria-label="Female">Female</div>
+      </div>
+    </section>
+
+    <!-- Google-Forms-style checkbox question -->
+    <section role="listitem" id="gf-langs">
+      <div role="heading" aria-level="3">Which languages do you speak?</div>
+      <div role="checkbox" aria-checked="false" aria-label="Bangla">Bangla</div>
+      <div role="checkbox" aria-checked="false" aria-label="English">English</div>
+      <div role="checkbox" aria-checked="false" aria-label="I agree to the terms">I agree to the terms</div>
+    </section>
+
+    <!-- Google-Forms-style dropdown: options live in the DOM, a popup copy opens on click -->
+    <section role="listitem">
+      <div role="heading" aria-level="3">Division</div>
+      <div role="listbox" id="gf-division" tabindex="0">
+        <div role="option" data-value="" aria-selected="true">Choose</div>
+        <div role="option" data-value="Dhaka" aria-selected="false" hidden>Dhaka</div>
+        <div role="option" data-value="Chattogram" aria-selected="false" hidden>Chattogram</div>
+        <div role="option" data-value="Sylhet" aria-selected="false" hidden>Sylhet</div>
+      </div>
+      <div class="popup" id="gf-division-popup" hidden></div>
+    </section>
+  </div>
+
+  <!-- Headless-UI-style combobox button + listbox -->
+  <section>
+    <span id="country-label">Country</span>
+    <button type="button" role="combobox" aria-labelledby="country-label" aria-controls="country-list" aria-expanded="false" id="country-btn">Select…</button>
+    <ul role="listbox" id="country-list" hidden>
+      <li role="option" data-value="BD">Bangladesh</li>
+      <li role="option" data-value="IN">India</li>
+      <li role="option" data-value="US">United States</li>
+    </ul>
+  </section>
+
+  <!-- React-Select-style searchable combobox -->
+  <section>
+    <label for="city-input">City</label>
+    <div class="rs-control" id="city-control">
+      <span class="rs-placeholder">Search city…</span>
+      <input id="city-input" role="combobox" aria-autocomplete="list" aria-controls="city-menu" aria-expanded="false" autocomplete="off" />
+    </div>
+    <div class="rs-menu" id="city-menu" role="listbox" hidden></div>
+  </section>
+
+  <!-- Select2-style: real <select> hidden, widget shown next to it -->
+  <section>
+    <label for="blood">Blood group</label>
+    <select id="blood" class="select2-hidden-accessible visually-hidden">
+      <option value="">Select</option>
+      <option>A+</option><option>B+</option><option>O+</option>
+    </select>
+    <span class="select2" id="blood-view">Select</span>
+  </section>
+
+  <!-- Read-only date picker -->
+  <section>
+    <label for="appt">Appointment date</label>
+    <input id="appt" class="flatpickr-input" readonly />
+  </section>
+
+  <!-- File uploads -->
+  <section>
+    <label for="photo">Profile photo</label> <input id="photo" type="file" accept="image/*" />
+    <label for="cv">Upload your CV</label> <input id="cv" type="file" accept=".pdf" />
+    <label for="docx">Cover letter (Word)</label> <input id="docx" type="file" accept=".docx" />
+  </section>
+
+  <script>
+    // ARIA radios / checkboxes toggle on click like Google Forms.
+    document.querySelectorAll('#gf-gender [role=radio]').forEach((r) =>
+      r.addEventListener('click', () => {
+        document.querySelectorAll('#gf-gender [role=radio]').forEach((x) => x.setAttribute('aria-checked', String(x === r)));
+      })
+    );
+    document.querySelectorAll('#gf-langs [role=checkbox]').forEach((c) =>
+      c.addEventListener('click', () => c.setAttribute('aria-checked', String(c.getAttribute('aria-checked') !== 'true')))
+    );
+
+    // Google-Forms-like dropdown popup.
+    const lb = document.getElementById('gf-division');
+    const popup = document.getElementById('gf-division-popup');
+    lb.addEventListener('click', () => {
+      popup.innerHTML = '';
+      lb.querySelectorAll('[role=option]').forEach((o) => {
+        const c = document.createElement('div');
+        c.setAttribute('role', 'option');
+        c.dataset.value = o.dataset.value;
+        c.textContent = o.textContent;
+        c.addEventListener('click', (e) => {
+          e.stopPropagation();
+          lb.querySelectorAll('[role=option]').forEach((x) => {
+            const sel = x.dataset.value === c.dataset.value;
+            x.setAttribute('aria-selected', String(sel));
+            x.hidden = !sel;
+          });
+          popup.hidden = true;
+        });
+        popup.appendChild(c);
+      });
+      popup.hidden = false;
+    });
+
+    // Headless-UI-like combobox: opens on mousedown.
+    const btn = document.getElementById('country-btn');
+    const list = document.getElementById('country-list');
+    btn.addEventListener('mousedown', () => {
+      list.hidden = false;
+      btn.setAttribute('aria-expanded', 'true');
+    });
+    list.querySelectorAll('[role=option]').forEach((o) =>
+      o.addEventListener('click', () => {
+        btn.textContent = o.textContent;
+        btn.dataset.value = o.dataset.value;
+        list.hidden = true;
+      })
+    );
+
+    // React-Select-like: typing filters, clicking an option shows a singleValue.
+    const CITIES = ['Dhaka', 'Chattogram', 'Sylhet', 'Rajshahi', 'Khulna'];
+    const input = document.getElementById('city-input');
+    const menu = document.getElementById('city-menu');
+    const control = document.getElementById('city-control');
+    function renderMenu() {
+      const q = input.value.toLowerCase();
+      menu.innerHTML = '';
+      CITIES.filter((c) => c.toLowerCase().includes(q)).forEach((c, i) => {
+        const o = document.createElement('div');
+        o.setAttribute('role', 'option');
+        o.id = 'city-option-' + i;
+        o.textContent = c;
+        o.addEventListener('click', () => {
+          control.querySelector('.rs-placeholder')?.remove();
+          control.querySelector('.rs-singleValue')?.remove();
+          const v = document.createElement('span');
+          v.className = 'rs-singleValue';
+          v.textContent = c;
+          control.prepend(v);
+          input.value = '';
+          menu.hidden = true;
+        });
+        menu.appendChild(o);
+      });
+      menu.hidden = false;
+    }
+    control.addEventListener('mousedown', renderMenu);
+    input.addEventListener('input', renderMenu);
+    input.addEventListener('keydown', (e) => e.key === 'ArrowDown' && renderMenu());
+
+    // Select2-like: the visible widget mirrors the hidden select.
+    document.getElementById('blood').addEventListener('change', (e) => {
+      document.getElementById('blood-view').textContent = e.target.value || 'Select';
+    });
+  </script>
+</body>
+</html>

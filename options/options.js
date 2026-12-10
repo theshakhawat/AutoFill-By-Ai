@@ -19,6 +19,8 @@ const el = {
   highlight: $('highlight'),
   skipPasswords: $('skipPasswords'),
   playSound: $('playSound'),
+  watchNewFields: $('watchNewFields'),
+  fillFiles: $('fillFiles'),
   showAllModels: $('showAllModels'),
   providerNote: $('providerNote')
 };
@@ -119,6 +121,8 @@ async function load() {
   buildProviderSelect();
   el.provider.value = settings.provider;
   el.playSound.checked = settings.playSound;
+  el.watchNewFields.checked = settings.watchNewFields;
+  el.fillFiles.checked = settings.fillFiles;
   el.showAllModels.checked = settings.showAllModels;
   el.country.value = settings.country;
   el.useAI.checked = settings.useAI;
@@ -200,6 +204,8 @@ async function persist() {
     highlight: el.highlight.checked,
     skipPasswords: el.skipPasswords.checked,
     playSound: el.playSound.checked,
+    watchNewFields: el.watchNewFields.checked,
+    fillFiles: el.fillFiles.checked,
     showAllModels: el.showAllModels.checked
   });
   draft.apiKeys = {};
@@ -250,7 +256,7 @@ el.removeKey.addEventListener('click', async () => {
 });
 
 // Preferences save instantly.
-for (const id of ['country', 'useAI', 'onlyEmpty', 'highlight', 'skipPasswords', 'playSound', 'showAllModels']) {
+for (const id of ['country', 'useAI', 'onlyEmpty', 'highlight', 'skipPasswords', 'playSound', 'watchNewFields', 'fillFiles', 'showAllModels']) {
   el[id].addEventListener('change', async () => {
     settings = await saveSettings({
       country: el.country.value,
@@ -259,6 +265,8 @@ for (const id of ['country', 'useAI', 'onlyEmpty', 'highlight', 'skipPasswords',
       highlight: el.highlight.checked,
       skipPasswords: el.skipPasswords.checked,
       playSound: el.playSound.checked,
+      watchNewFields: el.watchNewFields.checked,
+      fillFiles: el.fillFiles.checked,
       showAllModels: el.showAllModels.checked
     });
     if (id === 'showAllModels') {

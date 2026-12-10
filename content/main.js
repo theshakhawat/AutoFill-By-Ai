@@ -39,18 +39,21 @@
     return out;
   }
 
+  const CHOICE_KINDS = new Set(['select', 'radio', 'aria-select', 'aria-radio']);
+  const BOOL_KINDS = new Set(['checkbox', 'aria-checkbox']);
+
   // Returns a cleaned value, or undefined if the AI's answer is unusable.
   function validate(field, raw, countryCode) {
     if (raw === null || raw === undefined) return undefined;
 
-    if (field.kind === 'checkbox') {
+    if (BOOL_KINDS.has(field.kind)) {
       if (typeof raw === 'boolean') return raw;
       if (/^(true|yes|1|on|checked)$/i.test(String(raw))) return true;
       if (/^(false|no|0|off|unchecked)$/i.test(String(raw))) return false;
       return undefined;
     }
 
-    if (field.kind === 'select' || field.kind === 'radio') {
+    if (CHOICE_KINDS.has(field.kind)) {
       const opts = A.fake.realOptions(field.options || []);
       if (field.multiple && Array.isArray(raw)) {
         const vals = raw.map((r) => A.fake.matchOption(opts, [r])).filter(Boolean).map((o) => o.value);
@@ -64,6 +67,7 @@
     let value = typeof raw === 'object' ? undefined : String(raw).trim();
     if (!value) return undefined;
     if (JUNK_RE.test(value)) return undefined;
+    if (field.kind === 'combobox') return value; // matched against the real options while filling
 
     if (FORMATS[field.kind]) return FORMATS[field.kind].test(value) ? value : undefined;
 
@@ -93,58 +97,132 @@
     return value;
   }
 
-  A.scan = function scan(prefs) {
+  function targetElements(target) {
+    if (Array.isArray(target)) return target;
+    if (target && target.els) return target.els;
+    if (target && target.el) return [target.el];
+    return target ? [target] : [];
+  }
+
+  // ---------- Watch for new fields (multi-step / dynamic forms) ----------
+
+  const WATCH_MS = 3 * 60 * 1000;
+  let observer = null;
+  let watchUntil = 0;
+  let debounce = null;
+
+  function stopWatching() {
+    if (observer) observer.disconnect();
+    observer = null;
+    clearTimeout(debounce);
+  }
+
+  function checkForNewFields() {
+    if (A.busy || Date.now() > watchUntil) {
+      if (Date.now() > watchUntil) stopWatching();
+      return;
+    }
+    const { fields } = A.scanner.scan({ ...A.prefs, onlyEmpty: true, onlyNew: true }, { dry: true });
+    if (!fields.length) return;
+    try {
+      chrome.runtime.sendMessage({ type: 'FILL_NEW' });
+    } catch {
+      stopWatching(); // extension was reloaded or removed
+    }
+  }
+
+  function startWatching(prefs) {
+    if (!prefs.watchNewFields) return;
+    watchUntil = Date.now() + WATCH_MS;
+    if (observer) return;
+    observer = new MutationObserver(() => {
+      clearTimeout(debounce);
+      debounce = setTimeout(checkForNewFields, 700);
+    });
+    observer.observe(document.documentElement, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['class', 'style', 'hidden', 'aria-hidden', 'disabled']
+    });
+    addEventListener('pagehide', stopWatching, { once: true });
+  }
+
+  // ---------- Entry points ----------
+
+  // mode: 'all' (default) | 'new' (only fields not tried before) | 'one' (focused field)
+  A.scan = function scan(prefs, mode = 'all') {
     A.prefs = prefs;
-    const fields = A.scanner.scan(prefs);
+    let fields;
+    if (mode === 'one') fields = A.scanner.scanOne(prefs);
+    else fields = A.scanner.scan({ ...prefs, onlyNew: mode === 'new', onlyEmpty: mode === 'new' ? true : prefs.onlyEmpty });
     return {
-      page: { title: document.title.slice(0, 120), host: location.hostname },
+      page: { title: document.title.slice(0, 120), host: location.hostname, lang: document.documentElement.lang || '' },
       country: A.locale.detect(prefs.country),
       fields
     };
   };
 
-  A.fill = function fill({ values, persona: aiPersona, countryCode, prefs }) {
+  A.fill = async function fill({ values, persona: seed, countryCode, prefs, reusePersona = false }) {
     const fields = A.fields || [];
-    const persona = A.fake.createPersona(countryCode, aiPersona);
+    const persona = (reusePersona && A.persona) || A.fake.createPersona(countryCode, seed);
+    A.persona = persona;
+    A.attempted = A.attempted || new WeakSet();
+    A.busy = true;
     let filled = 0;
     let fromAI = 0;
     let fromLocal = 0;
     let lastPassword = null;
 
-    for (const field of fields) {
-      const target = A.elements.get(field.id);
-      if (!target) continue;
+    try {
+      for (const field of fields) {
+        const target = A.elements.get(field.id);
+        if (!target) continue;
+        targetElements(target).forEach((el) => A.attempted.add(el));
 
-      let value = field.localOnly ? undefined : validate(field, values ? values[field.id] : undefined, countryCode);
-      let source = 'ai';
-      if (value === undefined) {
-        value = A.fake.valueFor(field, persona);
-        source = 'local';
-        if (typeof value === 'string' && field.pattern && !matchesPattern(field.pattern, value)) {
-          value = valueFromPattern(field.pattern) || value;
+        let value = field.localOnly ? undefined : validate(field, values ? values[field.id] : undefined, countryCode);
+        let source = 'ai';
+        if (value === undefined) {
+          value = A.fake.valueFor(field, persona);
+          source = 'local';
+          if (typeof value === 'string' && field.pattern && !matchesPattern(field.pattern, value)) {
+            value = valueFromPattern(field.pattern) || value;
+          }
+        }
+        // Keep password + confirm-password identical.
+        if (field.kind === 'password') {
+          if (lastPassword && field.guess === 'confirm_password') value = lastPassword;
+          lastPassword = value;
+        }
+        if (value === null || value === undefined) continue;
+
+        try {
+          if (await A.filler.fillField(field, target, value, prefs, persona)) {
+            filled++;
+            if (source === 'ai') fromAI++;
+            else fromLocal++;
+          }
+        } catch {
+          // A single misbehaving field should not stop the rest.
         }
       }
-      // Keep password + confirm-password identical.
-      if (field.kind === 'password') {
-        if (lastPassword && field.guess === 'confirm_password') value = lastPassword;
-        lastPassword = value;
-      }
-      if (value === null || value === undefined) continue;
-
-      try {
-        if (A.filler.fillField(field, target, value, prefs)) {
-          filled++;
-          if (source === 'ai') fromAI++;
-          else fromLocal++;
-        }
-      } catch {
-        // A single misbehaving field should not stop the rest.
-      }
+    } finally {
+      // Let the DOM settle before the watcher looks again (our own changes aren't "new fields").
+      setTimeout(() => (A.busy = false), 300);
     }
-    return { filled, fromAI, fromLocal };
+
+    startWatching(prefs);
+    return {
+      filled,
+      fromAI,
+      fromLocal,
+      persona: { firstName: persona.firstName, lastName: persona.lastName, gender: persona.gender, email: persona.email, phone: persona.phoneNational }
+    };
   };
 
   A.clear = function clear() {
+    stopWatching();
+    A.attempted = new WeakSet();
     return A.filler.clear();
   };
 })();

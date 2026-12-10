@@ -22,9 +22,11 @@ What it does
 • Uses one consistent person per fill: the same name in every name field, an email that matches the name, a matching city / state / postal code
 • Country-aware: detects the country from the page (phone placeholder such as +880, country fields, language, domain) and uses that country's phone format and addresses – e.g. Bangladeshi mobile numbers are always 11 digits (01XXXXXXXXX)
 • Respects field rules: max length, patterns, min/max, date formats and drop-down options
-• Works with React, Vue and Angular forms
-• Click the toolbar icon, right-click a page and choose "Fill all inputs", or press Alt+Shift+F
-• A loading spinner on the icon, a notification at the bottom-right with a short sound, and Undo in one click
+• Works with React, Vue and Angular forms, Google Forms, custom drop-downs (React-Select, Select2, MUI) and date pickers
+• Multi-step forms: when the next step appears, it is filled as the same person
+• File uploads get a sample photo or a PDF CV, made on your device
+• Click the toolbar icon, right-click a page and choose "Fill all inputs", or press Alt+Shift+F. Right-click a single field and choose "Fill this field" to refill just that one
+• A loading spinner on the icon, a notification at the bottom-right with a short sound, and Undo or Regenerate in one click
 
 Bring your own AI – 12 providers, many free
 Google Gemini, OpenRouter, Groq, Cerebras, SambaNova, NVIDIA NIM, Mistral, Hugging Face, OpenAI, Anthropic (Claude), DeepSeek and Together AI. Paste your API key and click "Load models". Only fast text models are shown, so fills stay quick. No AI key? The extension still works with its built-in realistic data generator.
@@ -51,7 +53,7 @@ Fill web forms on the current page with realistic sample data, optionally genera
 - `activeTab`: Gives temporary access to the tab only when the user clicks the extension or presses its shortcut, so the extension can read form fields and fill them on that page.
 - `scripting`: Injects the form-scanning and filling script into the active tab at the moment the user requests a fill. No scripts run on pages otherwise.
 - `storage`: Saves the user's settings, chosen model and API key locally on the device.
-- `contextMenus`: Adds a "Fill all inputs" item to the page's right-click menu, and "Settings" / "Undo last fill" items to the toolbar icon's right-click menu.
+- `contextMenus`: Adds "Fill all inputs" to the page's right-click menu, "Fill this field" to the right-click menu of input fields, and "Settings" / "Undo last fill" items to the toolbar icon's right-click menu.
 - `offscreen`: Creates an offscreen document only to play a short notification sound when a fill finishes (the service worker can't play audio).
 - Host permissions (api.openai.com, api.anthropic.com, generativelanguage.googleapis.com, openrouter.ai, api.groq.com, api.cerebras.ai, api.sambanova.ai, integrate.api.nvidia.com, api.deepseek.com, api.mistral.ai, router.huggingface.co, api.together.xyz): The user picks one of these AI providers and enters their own API key. The extension calls only that provider, to list its models and to generate form values. No other host is contacted.
 

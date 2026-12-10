@@ -128,8 +128,23 @@
     history.push({ el, restore: () => { el.innerHTML = prev; fire(el, ['input']); } });
   }
 
+  // Lets widgets/files register their own undo step.
+  function track(el, restore) {
+    history.push({ el, restore });
+  }
+
+  // Element to outline: the field itself, or the visible thing that stands for it
+  // (label of a hidden custom checkbox, Select2 container, file-input button…).
+  function visibleFor(el) {
+    if (A.scanner.isVisible(el)) return el;
+    if (el.labels && el.labels[0] && A.scanner.isVisible(el.labels[0])) return el.labels[0];
+    const sib = el.nextElementSibling;
+    if (sib && A.scanner.isVisible(sib)) return sib;
+    return el.parentElement;
+  }
+
   // Fill one scanned field. Returns true if something was written.
-  function fillField(field, target, value, prefs) {
+  async function fillField(field, target, value, prefs, persona) {
     if (value === null || value === undefined) return false;
     let shown = null;
     switch (field.kind) {
@@ -149,13 +164,30 @@
         setEditable(target, String(value));
         shown = target;
         break;
+      case 'aria-radio':
+      case 'aria-checkbox':
+      case 'aria-select':
+      case 'combobox':
+        shown = await A.widgets.fill(field, target, value);
+        if (!shown) return false;
+        break;
+      case 'file':
+        if (!(await A.files.attach(target, field, persona))) return false;
+        shown = target;
+        break;
       default:
-        setValue(target, String(value));
+        if (field.readonlyPicker) {
+          // Date-picker inputs are read-only to force the popup; write the value directly.
+          target.readOnly = false;
+          setValue(target, String(value));
+          target.readOnly = true;
+        } else {
+          setValue(target, String(value));
+        }
         shown = target;
     }
     if (prefs.highlight && shown) {
-      // For hidden custom toggles, highlight the visible label instead.
-      const visible = A.scanner.isVisible(shown) ? shown : (shown.labels && shown.labels[0]) || shown.parentElement;
+      const visible = visibleFor(shown);
       if (visible) highlight(visible);
     }
     return true;
@@ -180,5 +212,5 @@
     document.querySelectorAll('.' + HIGHLIGHT_CLASS).forEach((el) => el.classList.remove(HIGHLIGHT_CLASS));
   }
 
-  A.filler = { fillField, clear, removeHighlights, HIGHLIGHT_CSS };
+  A.filler = { fillField, track, clear, removeHighlights, HIGHLIGHT_CSS };
 })();

@@ -8,7 +8,9 @@ const CONTENT_FILES = [
   'content/fake-data.js',
   'content/locale.js',
   'content/scanner.js',
+  'content/widgets.js',
   'content/filler.js',
+  'content/files.js',
   'content/toast.js',
   'content/main.js'
 ];
@@ -16,16 +18,26 @@ const CONTENT_FILES = [
 const RESTRICTED_MSG = "Chrome doesn't allow extensions on this page (browser pages, the Web Store, PDF viewer).";
 const NO_AI = 'No API key or model set up';
 const busyTabs = new Set();
-
-// ---------- Injection helpers ----------
+const pendingNew = new Set();
 
 // Highlight style for filled fields. Injected by the extension, so the page's CSP can't block it.
 const HIGHLIGHT_CSS =
   '.afba-filled{outline:2px solid #22c55e !important;outline-offset:1px !important;' +
   'box-shadow:0 0 0 4px rgba(34,197,94,.18) !important;transition:outline-color .3s ease;}';
 
-// Returns true if injected into all frames, false if only the top frame. Throws on restricted pages.
-async function inject(tabId) {
+// ---------- Injection helpers ----------
+
+// Returns true if injected into all frames, false if only one frame. Throws on restricted pages.
+async function inject(tabId, frameId) {
+  if (frameId !== undefined) {
+    try {
+      await chrome.scripting.executeScript({ target: { tabId, frameIds: [frameId] }, files: CONTENT_FILES });
+    } catch {
+      throw new Error(RESTRICTED_MSG);
+    }
+    chrome.scripting.insertCSS({ target: { tabId, frameIds: [frameId] }, css: HIGHLIGHT_CSS }).catch(() => {});
+    return false;
+  }
   let allFrames = true;
   try {
     await chrome.scripting.executeScript({ target: { tabId, allFrames: true }, files: CONTENT_FILES });
@@ -41,12 +53,6 @@ async function inject(tabId) {
   return allFrames;
 }
 
-async function runInFrames(tabId, allFrames, func, args = []) {
-  const target = allFrames ? { tabId, allFrames: true } : { tabId };
-  const results = await chrome.scripting.executeScript({ target, func, args });
-  return results.filter((r) => r && r.result);
-}
-
 async function showToast(tabId, data) {
   try {
     await chrome.scripting.executeScript({
@@ -58,6 +64,26 @@ async function showToast(tabId, data) {
     // Page navigated away or is restricted.
   }
 }
+
+// ---------- Persona kept per tab, so multi-step forms and single-field fills stay consistent ----------
+
+const personaKey = (tabId) => 'persona:' + tabId;
+
+async function getTabPersona(tabId, host) {
+  const key = personaKey(tabId);
+  const saved = (await chrome.storage.session.get(key))[key];
+  return saved && saved.host === host ? saved.persona : null;
+}
+
+async function setTabPersona(tabId, host, persona) {
+  if (persona) await chrome.storage.session.set({ [personaKey(tabId)]: { host, persona } });
+}
+
+async function clearTabPersona(tabId) {
+  await chrome.storage.session.remove(personaKey(tabId));
+}
+
+chrome.tabs.onRemoved.addListener((tabId) => clearTabPersona(tabId).catch(() => {}));
 
 // ---------- Sound (offscreen document) ----------
 
@@ -103,32 +129,49 @@ async function flashBadge(tabId, text, color) {
 
 // ---------- Fill flow ----------
 
-async function fillTab(tabId, allFrames, settings) {
+/**
+ * mode: 'all'  – every (empty) field, fresh persona
+ *       'new'  – only fields that appeared since the last fill (multi-step forms), same persona
+ *       'one'  – the focused field in frameId ("Fill this field"), same persona
+ */
+async function fillTab(tabId, allFrames, settings, { mode = 'all', frameId } = {}) {
   const prefs = {
     onlyEmpty: settings.onlyEmpty,
     skipPasswords: settings.skipPasswords,
     highlight: settings.highlight,
-    country: settings.country
+    country: settings.country,
+    watchNewFields: settings.watchNewFields,
+    fillFiles: settings.fillFiles
   };
 
-  const scans = await runInFrames(tabId, allFrames, (p) => self.__AFBA && self.__AFBA.scan(p), [prefs]);
-  const frames = scans.map((r) => ({ frameId: r.frameId, ...r.result })).filter((f) => f.fields && f.fields.length);
+  const target = mode === 'one' ? { tabId, frameIds: [frameId] } : allFrames ? { tabId, allFrames: true } : { tabId };
+  const scans = await chrome.scripting.executeScript({
+    target,
+    func: (p, m) => self.__AFBA && self.__AFBA.scan(p, m),
+    args: [prefs, mode]
+  });
+  const frames = scans
+    .filter((r) => r && r.result)
+    .map((r) => ({ frameId: r.frameId, ...r.result }))
+    .filter((f) => f.fields && f.fields.length)
+    .sort((a, b) => (a.frameId === 0 ? -1 : b.frameId === 0 ? 1 : 0)); // top frame first
 
-  if (!frames.length) return { filled: 0 };
+  if (!frames.length) return { filled: 0, mode };
 
-  // Use the top frame's page info / country when available.
-  const main = frames.find((f) => f.frameId === 0) || frames[0];
+  const main = frames[0];
   const country = main.country;
+  const host = main.page.host;
+  const known = mode === 'all' ? null : await getTabPersona(tabId, host);
 
   let aiValues = {};
-  let persona = null;
+  let aiPersona = null;
   let aiError = null;
   let usedAI = false;
 
   const aiFields = [];
   for (const f of frames) {
     for (const field of f.fields) {
-      if (field.localOnly) continue; // passwords never leave the page
+      if (field.localOnly) continue; // passwords and files never leave the page
       aiFields.push({ ...field, id: f.frameId + ':' + field.id });
     }
   }
@@ -136,11 +179,11 @@ async function fillTab(tabId, allFrames, settings) {
   if (isAIReady(settings) && aiFields.length) {
     try {
       const provider = getProvider(settings.provider);
-      const prompt = buildPrompt({ page: main.page, country, fields: aiFields });
+      const prompt = buildPrompt({ page: main.page, country, fields: aiFields, persona: known });
       const text = await provider.generate(settings.apiKeys[settings.provider], settings.models[settings.provider], prompt);
       const parsed = parseAIResponse(text);
       aiValues = parsed.values || {};
-      persona = parsed.persona;
+      aiPersona = parsed.persona;
       usedAI = true;
     } catch (err) {
       aiError = err.message || String(err);
@@ -149,7 +192,8 @@ async function fillTab(tabId, allFrames, settings) {
     aiError = NO_AI;
   }
 
-  // Send each frame its own values; the content script validates and fills gaps locally.
+  // Fill frame by frame; the first frame's persona seeds the others so every frame shows the same person.
+  let seed = known || aiPersona;
   let filled = 0;
   let fromAI = 0;
   let fromLocal = 0;
@@ -163,19 +207,21 @@ async function fillTab(tabId, allFrames, settings) {
       const [res] = await chrome.scripting.executeScript({
         target: { tabId, frameIds: [f.frameId] },
         func: (payload) => self.__AFBA && self.__AFBA.fill(payload),
-        args: [{ values, persona, countryCode: country.code, prefs }]
+        args: [{ values, persona: seed, countryCode: country.code, prefs, reusePersona: mode !== 'all' }]
       });
       if (res && res.result) {
         filled += res.result.filled;
         fromAI += res.result.fromAI;
         fromLocal += res.result.fromLocal;
+        if (!seed && res.result.persona) seed = res.result.persona;
       }
     } catch {
       // Frame went away (navigation); ignore.
     }
   }
+  if (seed && mode === 'all') await setTabPersona(tabId, host, seed);
 
-  return { filled, fromAI, fromLocal, usedAI, aiError, country: country.name };
+  return { filled, fromAI, fromLocal, usedAI, aiError, country: country.name, mode };
 }
 
 function plural(n, word) {
@@ -184,9 +230,14 @@ function plural(n, word) {
 
 function resultToast(res, settings) {
   const undo = { label: 'Undo', message: 'UNDO' };
+  const regenerate = { label: 'Regenerate', message: 'REGENERATE' };
   const openSettings = { label: 'Settings', message: 'OPEN_SETTINGS' };
+  const what = res.mode === 'new' ? plural(res.filled, 'more field') : plural(res.filled, 'field');
 
   if (!res.filled) {
+    if (res.mode === 'one') {
+      return { state: 'warn', title: "Couldn't fill this field", sub: 'Click inside a text box, drop-down or checkbox, then try again.', duration: 4000 };
+    }
     return {
       state: 'warn',
       title: 'No empty fields to fill',
@@ -194,38 +245,44 @@ function resultToast(res, settings) {
       actions: [openSettings]
     };
   }
+  const actions = res.mode === 'all' ? [undo, regenerate] : [undo];
   if (res.aiError && res.aiError !== NO_AI) {
     return {
       state: 'warn',
-      title: 'Filled ' + plural(res.filled, 'field') + ' with built-in data',
+      title: 'Filled ' + what + ' with built-in data',
       sub: 'AI unavailable: ' + res.aiError,
-      actions: [undo, openSettings],
+      actions: [...actions, openSettings],
       duration: 9000
     };
   }
   if (!res.usedAI) {
     return {
       state: 'success',
-      title: 'Filled ' + plural(res.filled, 'field'),
+      title: 'Filled ' + what,
       sub: 'Built-in data · ' + res.country + (settings.useAI ? ' · Connect an AI provider for smarter answers.' : ''),
-      actions: settings.useAI ? [undo, { label: 'Set up AI', message: 'OPEN_SETTINGS', primary: true }] : [undo]
+      actions: settings.useAI && res.mode === 'all' ? [...actions, { label: 'Set up AI', message: 'OPEN_SETTINGS', primary: true }] : actions
     };
   }
   const parts = [PROVIDERS[settings.provider].label, res.country];
   if (res.fromLocal) parts.push(res.fromAI + ' by AI, ' + res.fromLocal + ' built-in');
-  return { state: 'success', title: 'Filled ' + plural(res.filled, 'field'), sub: parts.join(' · '), actions: [undo] };
+  return { state: 'success', title: 'Filled ' + what, sub: parts.join(' · '), actions, duration: res.mode === 'all' ? 6000 : 4000 };
 }
 
-// Single entry point for the toolbar button, context menu and keyboard shortcut.
-async function runFill(tabId) {
-  if (!tabId || busyTabs.has(tabId)) return;
+// Single entry point for the toolbar button, context menus, keyboard shortcut and the new-fields watcher.
+async function runFill(tabId, opts = {}) {
+  const mode = opts.mode || 'all';
+  if (!tabId) return;
+  if (busyTabs.has(tabId)) {
+    if (mode === 'new') pendingNew.add(tabId); // run once the current fill is done
+    return;
+  }
   busyTabs.add(tabId);
   startSpinner(tabId);
   try {
     const settings = await getSettings();
     let allFrames;
     try {
-      allFrames = await inject(tabId);
+      allFrames = await inject(tabId, mode === 'one' ? opts.frameId : undefined);
     } catch (err) {
       stopSpinner(tabId);
       await flashBadge(tabId, '!', '#dc2626');
@@ -234,16 +291,18 @@ async function runFill(tabId) {
       return;
     }
 
-    const aiOn = isAIReady(settings);
-    await showToast(tabId, {
-      state: 'loading',
-      title: 'Filling form…',
-      sub: aiOn ? 'Using ' + PROVIDERS[settings.provider].label + ' · ' + settings.models[settings.provider] : 'Using built-in realistic data'
-    });
+    if (mode === 'all') {
+      const aiOn = isAIReady(settings);
+      await showToast(tabId, {
+        state: 'loading',
+        title: 'Filling form…',
+        sub: aiOn ? 'Using ' + PROVIDERS[settings.provider].label + ' · ' + settings.models[settings.provider] : 'Using built-in realistic data'
+      });
+    }
 
     let res;
     try {
-      res = await fillTab(tabId, allFrames, settings);
+      res = await fillTab(tabId, allFrames, settings, { mode, frameId: opts.frameId });
     } catch (err) {
       stopSpinner(tabId);
       await showToast(tabId, { state: 'error', title: "Couldn't fill this page", sub: err.message || String(err) });
@@ -253,6 +312,7 @@ async function runFill(tabId) {
     }
 
     stopSpinner(tabId);
+    if (mode === 'new' && !res.filled) return; // nothing new: stay quiet
     const toast = resultToast(res, settings);
     await showToast(tabId, toast);
     await flashBadge(tabId, String(res.filled || 0), toast.state === 'success' ? '#16a34a' : '#d97706');
@@ -260,6 +320,7 @@ async function runFill(tabId) {
   } finally {
     stopSpinner(tabId);
     busyTabs.delete(tabId);
+    if (pendingNew.delete(tabId)) setTimeout(() => runFill(tabId, { mode: 'new' }), 300);
   }
 }
 
@@ -290,6 +351,13 @@ async function undoTab(tabId) {
   );
 }
 
+// Undo, forget the person, and fill again with someone new.
+async function regenerate(tabId) {
+  await clearTab(tabId);
+  await clearTabPersona(tabId);
+  await runFill(tabId, { mode: 'all' });
+}
+
 // ---------- Triggers ----------
 
 chrome.action.onClicked.addListener((tab) => runFill(tab.id));
@@ -302,8 +370,9 @@ chrome.commands.onCommand.addListener(async (command, tab) => {
 
 function createMenus() {
   chrome.contextMenus.removeAll(() => {
-    // A single page item stays top-level (shown with the extension icon).
+    // On normal page areas only "Fill all inputs" shows, so it stays top-level with the extension icon.
     chrome.contextMenus.create({ id: 'afba-fill', title: 'Fill all inputs', contexts: ['page', 'editable', 'frame'] });
+    chrome.contextMenus.create({ id: 'afba-fill-field', title: 'Fill this field', contexts: ['editable'] });
     // Right-click on the toolbar icon.
     chrome.contextMenus.create({ id: 'afba-settings', title: 'Settings', contexts: ['action'] });
     chrome.contextMenus.create({ id: 'afba-undo', title: 'Undo last fill', contexts: ['action'] });
@@ -311,9 +380,13 @@ function createMenus() {
 }
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {
-  if (info.menuItemId === 'afba-settings') chrome.runtime.openOptionsPage();
-  else if (!tab || tab.id === undefined || tab.id < 0) return;
-  else if (info.menuItemId === 'afba-fill') runFill(tab.id);
+  if (info.menuItemId === 'afba-settings') {
+    chrome.runtime.openOptionsPage();
+    return;
+  }
+  if (!tab || tab.id === undefined || tab.id < 0) return;
+  if (info.menuItemId === 'afba-fill') runFill(tab.id);
+  else if (info.menuItemId === 'afba-fill-field') runFill(tab.id, { mode: 'one', frameId: info.frameId || 0 });
   else if (info.menuItemId === 'afba-undo') undoTab(tab.id);
 });
 
@@ -322,14 +395,21 @@ chrome.runtime.onInstalled.addListener((details) => {
   if (details.reason === 'install') chrome.runtime.openOptionsPage();
 });
 
-// ---------- Messages (options page + in-page toast buttons) ----------
+// ---------- Messages (options page + in-page toast buttons + new-fields watcher) ----------
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || msg.target === 'offscreen') return false;
   (async () => {
+    const tabId = sender.tab && sender.tab.id;
     switch (msg.type) {
       case 'UNDO':
-        if (sender.tab) await undoTab(sender.tab.id);
+        if (tabId) await undoTab(tabId);
+        return { ok: true };
+      case 'REGENERATE':
+        if (tabId) await regenerate(tabId);
+        return { ok: true };
+      case 'FILL_NEW':
+        if (tabId) runFill(tabId, { mode: 'new' });
         return { ok: true };
       case 'OPEN_SETTINGS':
         await chrome.runtime.openOptionsPage();

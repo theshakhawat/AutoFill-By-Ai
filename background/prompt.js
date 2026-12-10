@@ -7,8 +7,10 @@ Rules:
 - Use names, cities, streets and postal codes typical for the given country.
 - Phone numbers MUST follow the phoneRule for the country exactly (digit count and prefix). Only include the country code if the field's placeholder/label/pattern shows one.
 - Respect every field's constraints: maxLength, minLength, pattern, min, max, input type, date formats (type=date -> YYYY-MM-DD, time -> HH:MM, month -> YYYY-MM, week -> YYYY-Www, datetime-local -> YYYY-MM-DDTHH:MM, color -> #rrggbb).
-- For "select" and "radio" fields answer with exactly one of the given option "value" strings (never a placeholder like "Select..."). For multi-selects answer with an array of values.
-- For "checkbox" answer true or false (true for terms/consent/agreements and other sensible choices).
+- For "select", "radio", "aria-select" and "aria-radio" fields answer with exactly one of the given option "value" strings (never a placeholder like "Select..."). For multi-selects answer with an array of values.
+- For "checkbox" and "aria-checkbox" answer true or false (true for terms/consent/agreements and other sensible choices).
+- For "combobox" fields (a searchable drop-down whose options are not listed) answer with the most likely option text, e.g. a country, city or job title.
+- If a "persona" is given, the form already uses that person: keep exactly the same name, email, phone and gender.
 - For passwords use a strong password (12+ chars, upper, lower, digit, symbol) and repeat the same one for confirm-password fields.
 - For free-text/textarea fields write a short, natural, relevant answer (1-3 sentences) that matches the label.
 - Never use placeholder text like "test", "lorem ipsum", "John Doe" or "example.com".
@@ -17,7 +19,7 @@ Respond with ONLY a JSON object, no markdown, in this shape:
 {"persona":{"firstName":"","lastName":"","email":"","phone":"","gender":""},"values":{"<field id>":<value>, ...}}
 Include every field id you were given.`;
 
-export function buildPrompt({ page, country, fields }) {
+export function buildPrompt({ page, country, fields, persona = null }) {
   const compactFields = fields.map((f) => {
     const out = { id: f.id, kind: f.kind };
     for (const key of ['label', 'placeholder', 'name', 'autocomplete', 'help', 'section', 'pattern', 'maxLength', 'minLength', 'min', 'max', 'multiple', 'required', 'guess']) {
@@ -32,6 +34,7 @@ export function buildPrompt({ page, country, fields }) {
   const user = JSON.stringify({
     page: { title: page.title, host: page.host },
     country: { code: country.code, name: country.name, phoneRule: country.phoneRule, phoneExample: country.phoneExample },
+    ...(persona ? { persona } : {}),
     fields: compactFields
   });
 
