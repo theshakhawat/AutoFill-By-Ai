@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "AutoFill By AI",
   "short_name": "AutoFill AI",
-  "version": "1.0.0",
-  "description": "Fill any web form in one click with realistic test data, powered by your own OpenAI, Claude or Gemini API key.",
+  "version": "1.1.0",
+  "description": "Fill any web form in one click with realistic data, using your own AI key: Gemini, OpenRouter, Groq, OpenAI, Claude and more.",
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",
@@ -11,8 +11,7 @@
     "128": "icons/icon128.png"
   },
   "action": {
-    "default_title": "AutoFill By AI",
-    "default_popup": "popup/popup.html",
+    "default_title": "AutoFill By AI – click to fill this page",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png",
@@ -25,11 +24,20 @@
     "service_worker": "background/service-worker.js",
     "type": "module"
   },
-  "permissions": ["activeTab", "scripting", "storage"],
+  "permissions": ["activeTab", "scripting", "storage", "contextMenus", "offscreen"],
   "host_permissions": [
     "https://api.openai.com/*",
     "https://api.anthropic.com/*",
-    "https://generativelanguage.googleapis.com/*"
+    "https://generativelanguage.googleapis.com/*",
+    "https://openrouter.ai/*",
+    "https://api.groq.com/*",
+    "https://api.cerebras.ai/*",
+    "https://api.sambanova.ai/*",
+    "https://integrate.api.nvidia.com/*",
+    "https://api.deepseek.com/*",
+    "https://api.mistral.ai/*",
+    "https://router.huggingface.co/*",
+    "https://api.together.xyz/*"
   ],
   "commands": {
     "fill-page": {
@@ -39,5 +47,5 @@
       "description": "Fill the forms on the current page"
     }
   },
-  "minimum_chrome_version": "102"
+  "minimum_chrome_version": "116"
 }

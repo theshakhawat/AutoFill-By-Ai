@@ -1,6 +1,7 @@
 import { getSettings, isAIReady, PROVIDERS } from '../lib/settings.js';
 import { getProvider } from './providers/index.js';
 import { buildPrompt, parseAIResponse } from './prompt.js';
+import { startSpinner, stopSpinner } from './spinner.js';
 
 const CONTENT_FILES = [
   'content/phone-rules.js',
@@ -8,24 +9,27 @@ const CONTENT_FILES = [
   'content/locale.js',
   'content/scanner.js',
   'content/filler.js',
+  'content/toast.js',
   'content/main.js'
 ];
 
+const RESTRICTED_MSG = "Chrome doesn't allow extensions on this page (browser pages, the Web Store, PDF viewer).";
+const NO_AI = 'No API key or model set up';
+const busyTabs = new Set();
+
 // ---------- Injection helpers ----------
 
+// Returns true if injected into all frames, false if only the top frame. Throws on restricted pages.
 async function inject(tabId) {
   try {
     await chrome.scripting.executeScript({ target: { tabId, allFrames: true }, files: CONTENT_FILES });
     return true;
-  } catch (err) {
-    // Some frames may be off-limits; fall back to the top frame only.
+  } catch {
     try {
       await chrome.scripting.executeScript({ target: { tabId }, files: CONTENT_FILES });
       return false;
-    } catch (err2) {
-      throw new Error(
-        "This page can't be filled. Chrome blocks extensions on browser pages (chrome://, the Web Store, PDF viewer)."
-      );
+    } catch {
+      throw new Error(RESTRICTED_MSG);
     }
   }
 }
@@ -36,10 +40,63 @@ async function runInFrames(tabId, allFrames, func, args = []) {
   return results.filter((r) => r && r.result);
 }
 
+async function showToast(tabId, data) {
+  try {
+    await chrome.scripting.executeScript({
+      target: { tabId, frameIds: [0] },
+      func: (d) => self.__AFBA && self.__AFBA.toast && self.__AFBA.toast.showFromWorker(d),
+      args: [data]
+    });
+  } catch {
+    // Page navigated away or is restricted.
+  }
+}
+
+// ---------- Sound (offscreen document) ----------
+
+async function ensureOffscreen() {
+  const url = chrome.runtime.getURL('offscreen/offscreen.html');
+  if (chrome.runtime.getContexts) {
+    const existing = await chrome.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'], documentUrls: [url] });
+    if (existing.length) return;
+  }
+  try {
+    await chrome.offscreen.createDocument({
+      url: 'offscreen/offscreen.html',
+      reasons: ['AUDIO_PLAYBACK'],
+      justification: 'Play a short notification sound when a form fill finishes.'
+    });
+  } catch (err) {
+    if (!/single offscreen|already/i.test(String(err && err.message))) throw err;
+  }
+}
+
+async function playSound(kind) {
+  try {
+    const { playSound: enabled } = await getSettings();
+    if (!enabled) return;
+    await ensureOffscreen();
+    await chrome.runtime.sendMessage({ target: 'offscreen', type: 'PLAY_SOUND', kind });
+  } catch {
+    // Sound is a nice-to-have.
+  }
+}
+
+// ---------- Badge ----------
+
+async function flashBadge(tabId, text, color) {
+  try {
+    await chrome.action.setBadgeBackgroundColor({ tabId, color });
+    await chrome.action.setBadgeText({ tabId, text });
+    setTimeout(() => chrome.action.setBadgeText({ tabId, text: '' }).catch(() => {}), 4000);
+  } catch {
+    // Tab closed.
+  }
+}
+
 // ---------- Fill flow ----------
 
-async function fillTab(tabId) {
-  const settings = await getSettings();
+async function fillTab(tabId, allFrames, settings) {
   const prefs = {
     onlyEmpty: settings.onlyEmpty,
     skipPasswords: settings.skipPasswords,
@@ -47,23 +104,15 @@ async function fillTab(tabId) {
     country: settings.country
   };
 
-  const allFrames = await inject(tabId);
   const scans = await runInFrames(tabId, allFrames, (p) => self.__AFBA && self.__AFBA.scan(p), [prefs]);
+  const frames = scans.map((r) => ({ frameId: r.frameId, ...r.result })).filter((f) => f.fields && f.fields.length);
 
-  const frames = scans
-    .map((r) => ({ frameId: r.frameId, ...r.result }))
-    .filter((f) => f.fields && f.fields.length);
-
-  const totalFields = frames.reduce((n, f) => n + f.fields.length, 0);
-  if (!totalFields) {
-    return { ok: true, filled: 0, message: 'No empty fillable fields found on this page.' };
-  }
+  if (!frames.length) return { filled: 0 };
 
   // Use the top frame's page info / country when available.
   const main = frames.find((f) => f.frameId === 0) || frames[0];
   const country = main.country;
 
-  // Ask the AI once for every field across all frames.
   let aiValues = {};
   let persona = null;
   let aiError = null;
@@ -90,7 +139,7 @@ async function fillTab(tabId) {
       aiError = err.message || String(err);
     }
   } else if (settings.useAI && !isAIReady(settings)) {
-    aiError = 'No API key or model set up';
+    aiError = NO_AI;
   }
 
   // Send each frame its own values; the content script validates and fills gaps locally.
@@ -119,16 +168,92 @@ async function fillTab(tabId) {
     }
   }
 
-  return {
-    ok: true,
-    filled,
-    fromAI,
-    fromLocal,
-    usedAI,
-    aiError,
-    country: country.name,
-    provider: usedAI ? PROVIDERS[settings.provider].label : null
-  };
+  return { filled, fromAI, fromLocal, usedAI, aiError, country: country.name };
+}
+
+function plural(n, word) {
+  return n + ' ' + word + (n === 1 ? '' : 's');
+}
+
+function resultToast(res, settings) {
+  const undo = { label: 'Undo', message: 'UNDO' };
+  const openSettings = { label: 'Settings', message: 'OPEN_SETTINGS' };
+
+  if (!res.filled) {
+    return {
+      state: 'warn',
+      title: 'No empty fields to fill',
+      sub: 'Only visible, empty fields are filled. You can change this in Settings.',
+      actions: [openSettings]
+    };
+  }
+  if (res.aiError && res.aiError !== NO_AI) {
+    return {
+      state: 'warn',
+      title: 'Filled ' + plural(res.filled, 'field') + ' with built-in data',
+      sub: 'AI unavailable: ' + res.aiError,
+      actions: [undo, openSettings],
+      duration: 9000
+    };
+  }
+  if (!res.usedAI) {
+    return {
+      state: 'success',
+      title: 'Filled ' + plural(res.filled, 'field'),
+      sub: 'Built-in data · ' + res.country + (settings.useAI ? ' · Connect an AI provider for smarter answers.' : ''),
+      actions: settings.useAI ? [undo, { label: 'Set up AI', message: 'OPEN_SETTINGS', primary: true }] : [undo]
+    };
+  }
+  const parts = [PROVIDERS[settings.provider].label, res.country];
+  if (res.fromLocal) parts.push(res.fromAI + ' by AI, ' + res.fromLocal + ' built-in');
+  return { state: 'success', title: 'Filled ' + plural(res.filled, 'field'), sub: parts.join(' · '), actions: [undo] };
+}
+
+// Single entry point for the toolbar button, context menu and keyboard shortcut.
+async function runFill(tabId) {
+  if (!tabId || busyTabs.has(tabId)) return;
+  busyTabs.add(tabId);
+  startSpinner(tabId);
+  try {
+    const settings = await getSettings();
+    let allFrames;
+    try {
+      allFrames = await inject(tabId);
+    } catch (err) {
+      stopSpinner(tabId);
+      await flashBadge(tabId, '!', '#dc2626');
+      chrome.action.setTitle({ tabId, title: 'AutoFill By AI – ' + err.message }).catch(() => {});
+      playSound('error');
+      return;
+    }
+
+    const aiOn = isAIReady(settings);
+    await showToast(tabId, {
+      state: 'loading',
+      title: 'Filling form…',
+      sub: aiOn ? 'Using ' + PROVIDERS[settings.provider].label + ' · ' + settings.models[settings.provider] : 'Using built-in realistic data'
+    });
+
+    let res;
+    try {
+      res = await fillTab(tabId, allFrames, settings);
+    } catch (err) {
+      stopSpinner(tabId);
+      await showToast(tabId, { state: 'error', title: "Couldn't fill this page", sub: err.message || String(err) });
+      await flashBadge(tabId, '!', '#dc2626');
+      playSound('error');
+      return;
+    }
+
+    stopSpinner(tabId);
+    const toast = resultToast(res, settings);
+    await showToast(tabId, toast);
+    await flashBadge(tabId, String(res.filled || 0), toast.state === 'success' ? '#16a34a' : '#d97706');
+    playSound(toast.state === 'success' ? 'success' : 'warn');
+  } finally {
+    stopSpinner(tabId);
+    busyTabs.delete(tabId);
+  }
 }
 
 async function clearTab(tabId) {
@@ -139,39 +264,72 @@ async function clearTab(tabId) {
       func: () => (self.__AFBA ? self.__AFBA.clear() : 0)
     });
   } catch {
-    results = await chrome.scripting.executeScript({
-      target: { tabId },
-      func: () => (self.__AFBA ? self.__AFBA.clear() : 0)
-    });
+    try {
+      results = await chrome.scripting.executeScript({ target: { tabId }, func: () => (self.__AFBA ? self.__AFBA.clear() : 0) });
+    } catch {
+      return 0;
+    }
   }
-  const cleared = results.reduce((n, r) => n + (r.result || 0), 0);
-  return { ok: true, cleared };
+  return results.reduce((n, r) => n + (r.result || 0), 0);
 }
 
-// ---------- Badge feedback (used by the keyboard shortcut) ----------
-
-async function flashBadge(tabId, text, color) {
-  try {
-    await chrome.action.setBadgeBackgroundColor({ tabId, color });
-    await chrome.action.setBadgeText({ tabId, text });
-    setTimeout(() => chrome.action.setBadgeText({ tabId, text: '' }).catch(() => {}), 4000);
-  } catch {
-    // Tab closed.
-  }
+async function undoTab(tabId) {
+  const cleared = await clearTab(tabId);
+  await showToast(
+    tabId,
+    cleared
+      ? { state: 'success', title: 'Restored ' + plural(cleared, 'field'), sub: 'The form is back to how it was.', duration: 3500 }
+      : { state: 'warn', title: 'Nothing to undo', sub: 'No fields filled by AutoFill By AI on this page.', duration: 3500 }
+  );
 }
 
-// ---------- Message router ----------
+// ---------- Triggers ----------
+
+chrome.action.onClicked.addListener((tab) => runFill(tab.id));
+
+chrome.commands.onCommand.addListener(async (command, tab) => {
+  if (command !== 'fill-page') return;
+  const target = tab || (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
+  if (target) runFill(target.id);
+});
+
+function createMenus() {
+  chrome.contextMenus.removeAll(() => {
+    // A single page item stays top-level (shown with the extension icon).
+    chrome.contextMenus.create({ id: 'afba-fill', title: 'Fill all inputs', contexts: ['page', 'editable', 'frame'] });
+    // Right-click on the toolbar icon.
+    chrome.contextMenus.create({ id: 'afba-settings', title: 'Settings', contexts: ['action'] });
+    chrome.contextMenus.create({ id: 'afba-undo', title: 'Undo last fill', contexts: ['action'] });
+  });
+}
+
+chrome.contextMenus.onClicked.addListener((info, tab) => {
+  if (info.menuItemId === 'afba-settings') chrome.runtime.openOptionsPage();
+  else if (!tab || tab.id === undefined || tab.id < 0) return;
+  else if (info.menuItemId === 'afba-fill') runFill(tab.id);
+  else if (info.menuItemId === 'afba-undo') undoTab(tab.id);
+});
+
+chrome.runtime.onInstalled.addListener((details) => {
+  createMenus();
+  if (details.reason === 'install') chrome.runtime.openOptionsPage();
+});
+
+// ---------- Messages (options page + in-page toast buttons) ----------
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (!msg || msg.target === 'offscreen') return false;
   (async () => {
-    switch (msg && msg.type) {
-      case 'FILL_PAGE':
-        return fillTab(msg.tabId);
-      case 'CLEAR_PAGE':
-        return clearTab(msg.tabId);
+    switch (msg.type) {
+      case 'UNDO':
+        if (sender.tab) await undoTab(sender.tab.id);
+        return { ok: true };
+      case 'OPEN_SETTINGS':
+        await chrome.runtime.openOptionsPage();
+        return { ok: true };
       case 'LOAD_MODELS': {
-        const models = await getProvider(msg.provider).listModels(msg.apiKey);
-        if (!models.length) throw new Error('No usable chat models were found for this key.');
+        const models = await getProvider(msg.provider).listModels(msg.apiKey, { showAll: Boolean(msg.showAll) });
+        if (!models.length) throw new Error('No text models were found for this key.');
         return { ok: true, models };
       }
       case 'TEST_AI': {
@@ -189,20 +347,4 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     .then(sendResponse)
     .catch((err) => sendResponse({ ok: false, error: err.message || String(err) }));
   return true; // keep the channel open for the async answer
-});
-
-chrome.commands.onCommand.addListener(async (command, tab) => {
-  if (command !== 'fill-page') return;
-  const target = tab || (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
-  if (!target) return;
-  try {
-    const res = await fillTab(target.id);
-    await flashBadge(target.id, String(res.filled || 0), res.aiError ? '#d97706' : '#16a34a');
-  } catch {
-    await flashBadge(target.id, '!', '#dc2626');
-  }
-});
-
-chrome.runtime.onInstalled.addListener((details) => {
-  if (details.reason === 'install') chrome.runtime.openOptionsPage();
 });

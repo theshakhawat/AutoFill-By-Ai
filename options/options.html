@@ -22,11 +22,8 @@
 
       <div class="field">
         <label for="provider">Provider</label>
-        <select id="provider">
-          <option value="openai">OpenAI (ChatGPT)</option>
-          <option value="anthropic">Anthropic (Claude)</option>
-          <option value="gemini">Google Gemini</option>
-        </select>
+        <select id="provider"></select>
+        <p id="providerNote" class="help"></p>
       </div>
 
       <div class="field">
@@ -50,6 +47,7 @@
           </button>
         </div>
         <p id="modelStatus" class="help" role="status" aria-live="polite"></p>
+        <label class="switch small"><input type="checkbox" id="showAllModels" /> <span>Show all text models (not only the fast ones)</span></label>
       </div>
 
       <div class="actions">
@@ -78,6 +76,17 @@
       <label class="switch"><input type="checkbox" id="onlyEmpty" /> <span>Only fill empty fields</span></label>
       <label class="switch"><input type="checkbox" id="highlight" /> <span>Highlight filled fields</span></label>
       <label class="switch"><input type="checkbox" id="skipPasswords" /> <span>Skip password fields</span></label>
+      <label class="switch"><input type="checkbox" id="playSound" /> <span>Play a sound when filling is done</span></label>
+    </section>
+
+    <section class="card tip">
+      <h2>How to use</h2>
+      <ul>
+        <li><b>Click the toolbar icon</b> to fill the current page. A spinner shows while it works, then a notification appears at the bottom-right.</li>
+        <li>Or <b>right-click anywhere on a page → Fill all inputs</b>.</li>
+        <li>Or press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd>.</li>
+        <li>Right-click the toolbar icon for <b>Settings</b> and <b>Undo last fill</b>. Tip: pin the extension from the puzzle-piece menu.</li>
+      </ul>
     </section>
 
     <section class="card note">

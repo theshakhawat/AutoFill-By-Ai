@@ -1,13 +1,14 @@
 import { requestJSON } from './http.js';
+import { filterModels } from './model-filter.js';
 
 const BASE = 'https://generativelanguage.googleapis.com/v1beta';
-const EXCLUDE = /(embedding|aqa|imagen|veo|tts|image-generation|native-audio|live)/i;
+const EXCLUDE = /(embedding|aqa|imagen|veo|tts|image|native-audio|live|robotics|computer-use)/i;
 
 function headers(apiKey) {
   return { 'x-goog-api-key': apiKey, 'Content-Type': 'application/json' };
 }
 
-export async function listModels(apiKey) {
+export async function listModels(apiKey, { showAll = false } = {}) {
   const models = [];
   let pageToken = '';
   for (let page = 0; page < 10; page++) {
@@ -22,7 +23,8 @@ export async function listModels(apiKey) {
     if (!body.nextPageToken) break;
     pageToken = body.nextPageToken;
   }
-  return models.sort((a, b) => b.id.localeCompare(a.id));
+  // Newest first (gemini-2.5 before gemini-2.0) after keeping only fast text models.
+  return filterModels(models, { showAll }).sort((a, b) => b.id.localeCompare(a.id));
 }
 
 export async function generate(apiKey, model, { system, user }) {

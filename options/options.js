@@ -17,8 +17,40 @@ const el = {
   useAI: $('useAI'),
   onlyEmpty: $('onlyEmpty'),
   highlight: $('highlight'),
-  skipPasswords: $('skipPasswords')
+  skipPasswords: $('skipPasswords'),
+  playSound: $('playSound'),
+  showAllModels: $('showAllModels'),
+  providerNote: $('providerNote')
 };
+
+const PROVIDER_NOTES = {
+  gemini: 'Free tier with generous limits. Recommended: a "flash" or "flash-lite" model.',
+  openrouter: 'Many free models (marked "free"). Free models have daily rate limits.',
+  groq: 'Free tier, extremely fast responses.',
+  cerebras: 'Free tier, extremely fast responses.',
+  sambanova: 'Free tier, very fast responses.',
+  nvidia: 'Free credits for developers on build.nvidia.com.',
+  mistral: 'Free "Experiment" plan available.',
+  huggingface: 'Monthly free credits for Inference Providers.',
+  openai: 'Paid API. Fast & cheap: a "mini" or "nano" model.',
+  anthropic: 'Paid API. Fastest: a Haiku model.',
+  deepseek: 'Paid API, very low cost.',
+  together: 'Paid API with low-cost small models.'
+};
+
+function buildProviderSelect() {
+  el.provider.textContent = '';
+  const groups = [
+    ['Free / free tier', (p) => p.free],
+    ['Paid', (p) => !p.free]
+  ];
+  for (const [label, test] of groups) {
+    const og = document.createElement('optgroup');
+    og.label = label;
+    for (const [id, p] of Object.entries(PROVIDERS)) if (test(p)) og.appendChild(new Option(p.label, id));
+    el.provider.appendChild(og);
+  }
+}
 
 // Countries supported for phone/address formats (kept in sync with content/phone-rules.js).
 const COUNTRIES = [
@@ -75,6 +107,7 @@ function renderProvider() {
   el.apiKey.placeholder = 'Paste your ' + PROVIDERS[p].label + ' key (' + PROVIDERS[p].keyHint + ')';
   el.keyLink.href = PROVIDERS[p].keyUrl;
   el.keyLink.textContent = PROVIDERS[p].label + ' dashboard';
+  el.providerNote.textContent = PROVIDER_NOTES[p] || '';
   fillModelSelect(currentList(p), currentModel(p));
   el.modelStatus.textContent = '';
   el.modelStatus.className = 'help';
@@ -83,7 +116,10 @@ function renderProvider() {
 async function load() {
   settings = await getSettings();
   for (const [code, name] of COUNTRIES) el.country.add(new Option(name, code));
+  buildProviderSelect();
   el.provider.value = settings.provider;
+  el.playSound.checked = settings.playSound;
+  el.showAllModels.checked = settings.showAllModels;
   el.country.value = settings.country;
   el.useAI.checked = settings.useAI;
   el.onlyEmpty.checked = settings.onlyEmpty;
@@ -126,7 +162,7 @@ el.loadModels.addEventListener('click', async () => {
   setBusy(el.loadModels, true);
   flash(el.modelStatus, '', 'Loading models…');
   try {
-    const res = await chrome.runtime.sendMessage({ type: 'LOAD_MODELS', provider: p, apiKey: key });
+    const res = await chrome.runtime.sendMessage({ type: 'LOAD_MODELS', provider: p, apiKey: key, showAll: el.showAllModels.checked });
     if (!res || !res.ok) throw new Error((res && res.error) || 'Could not load models.');
     draft.apiKeys[p] = key;
     draft.modelLists[p] = res.models;
@@ -136,7 +172,8 @@ el.loadModels.addEventListener('click', async () => {
       el.model.selectedIndex = 1; // first real model
       draft.models[p] = el.model.value;
     }
-    flash(el.modelStatus, 'ok', res.models.length + ' models available. Pick one and click Save.');
+    const kind = el.showAllModels.checked ? 'text' : 'fast text';
+    flash(el.modelStatus, 'ok', res.models.length + ' ' + kind + ' model' + (res.models.length === 1 ? '' : 's') + ' available. Pick one and click Save.');
   } catch (err) {
     fillModelSelect([], '');
     flash(el.modelStatus, 'err', err.message);
@@ -161,7 +198,9 @@ async function persist() {
     useAI: el.useAI.checked,
     onlyEmpty: el.onlyEmpty.checked,
     highlight: el.highlight.checked,
-    skipPasswords: el.skipPasswords.checked
+    skipPasswords: el.skipPasswords.checked,
+    playSound: el.playSound.checked,
+    showAllModels: el.showAllModels.checked
   });
   draft.apiKeys = {};
   draft.models = {};
@@ -211,15 +250,22 @@ el.removeKey.addEventListener('click', async () => {
 });
 
 // Preferences save instantly.
-for (const id of ['country', 'useAI', 'onlyEmpty', 'highlight', 'skipPasswords']) {
+for (const id of ['country', 'useAI', 'onlyEmpty', 'highlight', 'skipPasswords', 'playSound', 'showAllModels']) {
   el[id].addEventListener('change', async () => {
     settings = await saveSettings({
       country: el.country.value,
       useAI: el.useAI.checked,
       onlyEmpty: el.onlyEmpty.checked,
       highlight: el.highlight.checked,
-      skipPasswords: el.skipPasswords.checked
+      skipPasswords: el.skipPasswords.checked,
+      playSound: el.playSound.checked,
+      showAllModels: el.showAllModels.checked
     });
+    if (id === 'showAllModels') {
+      // Re-load the list with the new filter if a key is present.
+      if (el.apiKey.value.trim()) el.loadModels.click();
+      return;
+    }
     flash(el.saveStatus, 'ok', 'Preferences saved.');
   });
 }

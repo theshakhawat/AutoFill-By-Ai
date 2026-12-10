@@ -6,13 +6,13 @@
 
 <p align="center">
   Fill any web form in one click with realistic data: names, emails, phone numbers and addresses.<br/>
-  Uses your own <b>OpenAI</b>, <b>Anthropic (Claude)</b> or <b>Google Gemini</b> API key, and still works with no key at all.
+  Works with <b>12 AI providers</b>, many of them free (Gemini, OpenRouter, Groq, Cerebras, NVIDIA and others), and still works with no key at all.
 </p>
 
 <p align="center">
   <img alt="Manifest V3" src="https://img.shields.io/badge/Chrome-Manifest%20V3-4f46e5?logo=googlechrome&logoColor=white" />
   <img alt="Vanilla JS" src="https://img.shields.io/badge/JavaScript-no%20build%20step-f7df1e?logo=javascript&logoColor=black" />
-  <img alt="Version" src="https://img.shields.io/badge/version-1.0.0-7c3aed" />
+  <img alt="Version" src="https://img.shields.io/badge/version-1.1.0-7c3aed" />
   <img alt="Privacy" src="https://img.shields.io/badge/tracking-none-16a34a" />
 </p>
 
@@ -20,15 +20,34 @@
 
 ## ✨ Features
 
-- **One-click fill**: click the toolbar icon (or press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd>) and every empty field on the page gets filled.
+- **One-click fill**: click the toolbar icon and every empty field on the page gets filled. You can also right-click any page and choose **Fill all inputs**, or press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd>.
+- **Clear feedback**: the icon shows a spinner while the fill runs. When it's done, a notification appears at the bottom-right of the page with a short sound, and it has an **Undo** button.
+- **Quick access**: right-click the toolbar icon for **Settings** and **Undo last fill**.
 - **Reads each field**: works out what a field wants from its label, placeholder, helper text, `name`, `autocomplete` and ARIA attributes.
 - **One consistent person**: the same name in every name field, an email built from that name (`rahim.uddin92@gmail.com`), and a city, state and postal code that belong together.
 - **Country-aware**: detects the country from the page (a `+880` placeholder, a country drop-down, the page language, the domain or your time zone) and uses that country's phone and address formats. For example, Bangladeshi mobile numbers are always 11 digits (`01XXXXXXXXX`). 35 countries are built in.
 - **Follows field rules**: `maxlength`, `pattern`, `min`/`max`, date and time formats, and the real options of drop-downs and radio groups.
 - **Works with frameworks**: React, Vue and Angular forms see the new values, as do custom radio buttons, checkboxes and `contenteditable` editors.
-- **Choose your AI**: pick a provider, paste a key, click **Load models**, and choose any model your key can use.
+- **Choose your AI**: pick a provider, paste a key and click **Load models**. The list shows only **fast text models**; image, audio, embedding, vision and slow reasoning models are hidden. A checkbox shows every text model if you want them.
 - **Works without AI**: a built-in generator fills the form when there's no key, and fills any field the AI got wrong.
 - **Undo**: puts back what was in each field before the fill.
+
+## 🤖 AI providers
+
+| Provider | Free? | Get a key |
+| --- | --- | --- |
+| Google Gemini | Free tier | [aistudio.google.com](https://aistudio.google.com/app/apikey) |
+| OpenRouter | Free models (marked "free") | [openrouter.ai](https://openrouter.ai/settings/keys) |
+| Groq | Free tier, very fast | [console.groq.com](https://console.groq.com/keys) |
+| Cerebras | Free tier, very fast | [cloud.cerebras.ai](https://cloud.cerebras.ai/platform) |
+| SambaNova | Free tier | [cloud.sambanova.ai](https://cloud.sambanova.ai/apis) |
+| NVIDIA NIM | Free developer credits | [build.nvidia.com](https://build.nvidia.com/settings/api-keys) |
+| Mistral AI | Free "Experiment" plan | [console.mistral.ai](https://console.mistral.ai/api-keys) |
+| Hugging Face | Monthly free credits | [huggingface.co](https://huggingface.co/settings/tokens) |
+| OpenAI (ChatGPT) | Paid | [platform.openai.com](https://platform.openai.com/api-keys) |
+| Anthropic (Claude) | Paid | [console.anthropic.com](https://console.anthropic.com/settings/keys) |
+| DeepSeek | Paid, very low cost | [platform.deepseek.com](https://platform.deepseek.com/api_keys) |
+| Together AI | Paid | [api.together.ai](https://api.together.ai/settings/api-keys) |
 
 ## 🧩 Supported field types
 
@@ -51,44 +70,54 @@
 
 ## ⚙️ Setup
 
-1. **Provider**: choose *OpenAI (ChatGPT)*, *Anthropic (Claude)* or *Google Gemini*.
-2. **API key**: paste your key. Get one from the [OpenAI](https://platform.openai.com/api-keys), [Anthropic](https://console.anthropic.com/settings/keys) or [Google AI Studio](https://aistudio.google.com/app/apikey) dashboard.
+1. **Provider**: choose one from the [table above](#-ai-providers). Free providers are listed first.
+2. **API key**: paste your key. The link under the key field opens that provider's key page.
 3. Click **Load models**, choose a model from the list, then click **Save** (and optionally **Test connection**).
-4. **Preferences**: set a fixed country or leave it on auto-detect, and choose whether to fill only empty fields, highlight filled fields, or skip password fields.
+4. **Preferences**: set a fixed country or leave it on auto-detect, and choose whether to fill only empty fields, highlight filled fields, skip password fields, or play a sound when the fill is done.
+
+Settings can be opened at any time by right-clicking the toolbar icon → **Settings**.
 
 > No key? Skip setup. The extension fills forms with its built-in realistic data generator.
 
 ## 🧪 Try it
 
-Open [`test/test-form.html`](test/test-form.html) in Chrome. You first need to turn on **Allow access to file URLs** in the extension's details page. Click **Fill this page**, then **Submit** on the test page. The test page shows every value and checks a few of them: an 11-digit BD phone number, a Gmail address, matching email and password confirmation fields, and an empty card field.
+Open [`test/test-form.html`](test/test-form.html) in Chrome. You first need to turn on **Allow access to file URLs** in the extension's details page. Click the toolbar icon, then **Submit** on the test page. The test page shows every value and checks a few of them: an 11-digit BD phone number, a Gmail address, matching email and password confirmation fields, and an empty card field.
 
 ## 🏗️ How it works
 
 ```
-Popup button / Alt+Shift+F
+Toolbar click / right-click "Fill all inputs" / Alt+Shift+F
         │
         ▼
-background/service-worker.js
+background/service-worker.js  (icon spinner starts)
   1. injects content/*.js into the active tab (activeTab + scripting)
-  2. scan()  → field descriptions + detected country
-  3. one AI request for all fields → JSON values
-  4. fill()  → validates every value, fills gaps locally, fires input/change events
+  2. shows the "Filling…" toast
+  3. scan()  → field descriptions + detected country
+  4. one AI request for all fields → JSON values
+  5. fill()  → validates every value, fills gaps locally, fires input/change events
+  6. result toast + badge + sound (offscreen document)
 ```
 
 ```
 ├── manifest.json
 ├── background/
-│   ├── service-worker.js      # message router, fill orchestration, keyboard shortcut
+│   ├── service-worker.js      # toolbar click, context menus, shortcut, fill orchestration, messages
+│   ├── spinner.js             # animated loading spinner on the toolbar icon
 │   ├── prompt.js              # AI prompt + JSON response parsing
-│   └── providers/             # openai.js · anthropic.js · gemini.js (listModels + generate)
+│   └── providers/
+│       ├── openai-compatible.js   # shared client for OpenAI-style APIs
+│       ├── compatible-providers.js# OpenRouter, Groq, Cerebras, SambaNova, NVIDIA, DeepSeek, Mistral, HF, Together
+│       ├── model-filter.js        # keeps only fast text models
+│       └── openai.js · anthropic.js · gemini.js
 ├── content/
 │   ├── scanner.js             # finds fields, extracts labels/help text/constraints
 │   ├── locale.js              # country detection
 │   ├── phone-rules.js         # dial codes & mobile formats for 35 countries
 │   ├── fake-data.js           # field classifier + realistic local data generator
 │   ├── filler.js              # framework-safe value setting, highlight, undo
+│   ├── toast.js               # bottom-right notification (Shadow DOM)
 │   └── main.js                # scan() / fill() entry points + AI value validation
-├── popup/                     # toolbar popup
+├── offscreen/                 # plays the "done" sound (WebAudio, no audio files)
 ├── options/                   # settings page
 ├── lib/                       # shared settings + theme
 ├── icons/
@@ -127,7 +156,9 @@ This creates `dist/autofill-by-ai-v<version>.zip`, which leaves out `test/`, `st
 | `activeTab` | Access the current tab only when you click the extension or press the shortcut |
 | `scripting` | Inject the scan & fill script at that moment |
 | `storage` | Save settings and API keys locally |
-| `api.openai.com`, `api.anthropic.com`, `generativelanguage.googleapis.com` | Talk to the AI provider you selected |
+| `contextMenus` | The "Fill all inputs" page menu item and the Settings / Undo items on the toolbar icon |
+| `offscreen` | Play the short "done" sound |
+| API hosts of the 12 providers | Talk to the AI provider you selected (only that one is contacted) |
 
 ## 🤝 Contributing
 

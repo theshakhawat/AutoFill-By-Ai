@@ -5,7 +5,7 @@ $root = $PSScriptRoot
 $manifest = Get-Content (Join-Path $root 'manifest.json') -Raw | ConvertFrom-Json
 $version = $manifest.version
 
-$include = @('manifest.json', 'privacy.html', 'background', 'content', 'icons', 'lib', 'options', 'popup')
+$include = @('manifest.json', 'privacy.html', 'background', 'content', 'icons', 'lib', 'offscreen', 'options')
 $dist = Join-Path $root 'dist'
 $stage = Join-Path $dist 'stage'
 if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
@@ -17,7 +17,18 @@ foreach ($item in $include) {
 
 $zip = Join-Path $dist "autofill-by-ai-v$version.zip"
 if (Test-Path $zip) { Remove-Item -Force $zip }
-Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip
+# Build the zip by hand: Compress-Archive in Windows PowerShell 5.1 writes "\" in entry
+# names, which the Chrome Web Store rejects. Entries must use "/".
+Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+$archive = [System.IO.Compression.ZipFile]::Open($zip, 'Create')
+try {
+  Get-ChildItem -Recurse -File $stage | ForEach-Object {
+    $entry = $_.FullName.Substring($stage.Length + 1).Replace('\', '/')
+    [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $_.FullName, $entry, 'Optimal') | Out-Null
+  }
+} finally {
+  $archive.Dispose()
+}
 Remove-Item -Recurse -Force $stage
 
 $size = [Math]::Round((Get-Item $zip).Length / 1KB, 1)

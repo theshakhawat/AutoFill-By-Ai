@@ -29,7 +29,7 @@
   <p>Your settings (chosen AI provider, model, preferences) and your API key(s) are saved with <code>chrome.storage.local</code> on your own computer. They are not synced to your Google account and are never sent to us. You can delete a key at any time with "Remove key" on the Settings page, or by uninstalling the extension.</p>
 
   <h2>Data sent to the AI provider you choose</h2>
-  <p>Only if you add your own API key and AI is turned on, the extension sends a request directly from your browser to the provider you selected (OpenAI, Anthropic or Google). That request contains:</p>
+  <p>Only if you add your own API key and AI is turned on, the extension sends a request directly from your browser to the one provider you selected: Google (Gemini), OpenRouter, Groq, Cerebras, SambaNova, NVIDIA, Mistral AI, Hugging Face, OpenAI, Anthropic, DeepSeek or Together AI. That request contains:</p>
   <ul>
     <li>descriptions of the empty form fields on the current page: their labels, placeholders, field names, helper text, input types, constraints and the option lists of drop-downs/radio buttons;</li>
     <li>the page title and domain name, and the detected country (for phone/address formats).</li>
@@ -37,14 +37,25 @@
   <p>It never sends: values already typed into fields, password fields, payment/credit card fields, cookies, browsing history or the rest of the page content. Your API key is sent only to the provider it belongs to, to authenticate the request. The provider's own privacy policy applies to the data it receives:
     <a href="https://openai.com/policies/privacy-policy" target="_blank" rel="noopener noreferrer">OpenAI</a>,
     <a href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noopener noreferrer">Anthropic</a>,
-    <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google</a>.</p>
+    <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google</a>,
+    <a href="https://openrouter.ai/privacy" target="_blank" rel="noopener noreferrer">OpenRouter</a>,
+    <a href="https://groq.com/privacy-policy" target="_blank" rel="noopener noreferrer">Groq</a>,
+    <a href="https://www.cerebras.ai/privacy-policy" target="_blank" rel="noopener noreferrer">Cerebras</a>,
+    <a href="https://sambanova.ai/privacy-policy" target="_blank" rel="noopener noreferrer">SambaNova</a>,
+    <a href="https://www.nvidia.com/en-us/about-nvidia/privacy-policy/" target="_blank" rel="noopener noreferrer">NVIDIA</a>,
+    <a href="https://mistral.ai/terms#privacy-policy" target="_blank" rel="noopener noreferrer">Mistral AI</a>,
+    <a href="https://huggingface.co/privacy" target="_blank" rel="noopener noreferrer">Hugging Face</a>,
+    <a href="https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html" target="_blank" rel="noopener noreferrer">DeepSeek</a>,
+    <a href="https://www.together.ai/privacy" target="_blank" rel="noopener noreferrer">Together AI</a>.</p>
   <p>Without an API key, everything happens locally on your device and nothing is sent anywhere.</p>
 
   <h2>Permissions</h2>
   <ul>
     <li><strong>activeTab</strong> and <strong>scripting</strong>: to read the form fields and fill them on the tab you clicked the extension on, only at that moment.</li>
     <li><strong>storage</strong>: to save your settings and API key locally.</li>
-    <li><strong>Access to api.openai.com, api.anthropic.com and generativelanguage.googleapis.com</strong>: to talk to the AI provider you selected.</li>
+    <li><strong>contextMenus</strong>: to add "Fill all inputs" to the page's right-click menu and "Settings" / "Undo last fill" to the toolbar icon's menu.</li>
+    <li><strong>offscreen</strong>: only to play a short sound when a fill finishes.</li>
+    <li><strong>Access to the API addresses of the supported AI providers</strong>: to talk to the one provider you selected. The others are never contacted.</li>
   </ul>
 
   <h2>Limited Use</h2>

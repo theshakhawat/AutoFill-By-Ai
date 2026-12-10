@@ -1,4 +1,5 @@
 import { requestJSON } from './http.js';
+import { filterModels } from './model-filter.js';
 
 const BASE = 'https://api.anthropic.com/v1';
 
@@ -11,7 +12,7 @@ function headers(apiKey) {
   };
 }
 
-export async function listModels(apiKey) {
+export async function listModels(apiKey, { showAll = false } = {}) {
   const models = [];
   let afterId = null;
   // Paginate through all models available to this key.
@@ -22,7 +23,7 @@ export async function listModels(apiKey) {
     if (!body.has_more || !body.last_id) break;
     afterId = body.last_id;
   }
-  return models;
+  return filterModels(models, { showAll });
 }
 
 export async function generate(apiKey, model, { system, user }) {

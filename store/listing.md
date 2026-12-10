@@ -7,7 +7,7 @@ Copy these into the Developer Dashboard when you submit.
 **Name:** AutoFill By AI
 
 **Summary (max 132 chars):**
-Fill any web form in one click with realistic test data – names, emails, phone numbers, addresses – powered by your own AI key.
+Fill any web form in one click with realistic data. Works with free AI (Gemini, Groq, OpenRouter…) or no AI at all.
 
 **Category:** Developer Tools (alternative: Productivity)
 
@@ -23,11 +23,11 @@ What it does
 • Country-aware: detects the country from the page (phone placeholder such as +880, country fields, language, domain) and uses that country's phone format and addresses – e.g. Bangladeshi mobile numbers are always 11 digits (01XXXXXXXXX)
 • Respects field rules: max length, patterns, min/max, date formats and drop-down options
 • Works with React, Vue and Angular forms
-• Undo in one click
-• Keyboard shortcut: Alt+Shift+F
+• Click the toolbar icon, right-click a page and choose "Fill all inputs", or press Alt+Shift+F
+• A loading spinner on the icon, a notification at the bottom-right with a short sound, and Undo in one click
 
-Bring your own AI
-Choose OpenAI (ChatGPT), Anthropic (Claude) or Google Gemini in Settings, paste your API key, click "Load models" and pick any model your key can use. No AI key? The extension still works with its built-in realistic data generator.
+Bring your own AI – 12 providers, many free
+Google Gemini, OpenRouter, Groq, Cerebras, SambaNova, NVIDIA NIM, Mistral, Hugging Face, OpenAI, Anthropic (Claude), DeepSeek and Together AI. Paste your API key and click "Load models". Only fast text models are shown, so fills stay quick. No AI key? The extension still works with its built-in realistic data generator.
 
 Privacy first
 • No account, no server, no analytics, no tracking
@@ -39,7 +39,7 @@ Great for developers, QA testers and designers who fill the same forms again and
 
 ## Images to prepare
 - Store icon: 128×128 – use `icons/icon128.png`
-- Screenshots: at least 1, up to 5, **1280×800** (or 640×400) PNG/JPG – e.g. (1) popup + filled form, (2) Settings page with model list, (3) before/after of a signup form
+- Screenshots: at least 1, up to 5, **1280×800** (or 640×400) PNG/JPG – e.g. (1) filled form with the bottom-right notification, (2) Settings page with model list, (3) before/after of a signup form
 - Small promo tile: 440×280 (optional but recommended)
 
 ## Privacy tab
@@ -51,7 +51,9 @@ Fill web forms on the current page with realistic sample data, optionally genera
 - `activeTab`: Gives temporary access to the tab only when the user clicks the extension or presses its shortcut, so the extension can read form fields and fill them on that page.
 - `scripting`: Injects the form-scanning and filling script into the active tab at the moment the user requests a fill. No scripts run on pages otherwise.
 - `storage`: Saves the user's settings, chosen model and API key locally on the device.
-- Host permissions (`https://api.openai.com/*`, `https://api.anthropic.com/*`, `https://generativelanguage.googleapis.com/*`): Required to call the AI provider the user selected, using the user's own API key, to list available models and to generate form values.
+- `contextMenus`: Adds a "Fill all inputs" item to the page's right-click menu, and "Settings" / "Undo last fill" items to the toolbar icon's right-click menu.
+- `offscreen`: Creates an offscreen document only to play a short notification sound when a fill finishes (the service worker can't play audio).
+- Host permissions (api.openai.com, api.anthropic.com, generativelanguage.googleapis.com, openrouter.ai, api.groq.com, api.cerebras.ai, api.sambanova.ai, integrate.api.nvidia.com, api.deepseek.com, api.mistral.ai, router.huggingface.co, api.together.xyz): The user picks one of these AI providers and enters their own API key. The extension calls only that provider, to list its models and to generate form values. No other host is contacted.
 
 **Remote code:** No, I am not using remote code. (All JavaScript is included in the package; the AI only returns JSON data.)
 
