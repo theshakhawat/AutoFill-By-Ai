@@ -12,7 +12,8 @@
 <p align="center">
   <img alt="Manifest V3" src="https://img.shields.io/badge/Chrome-Manifest%20V3-4f46e5?logo=googlechrome&logoColor=white" />
   <img alt="Vanilla JS" src="https://img.shields.io/badge/JavaScript-no%20build%20step-f7df1e?logo=javascript&logoColor=black" />
-  <img alt="Version" src="https://img.shields.io/badge/version-1.1.0-7c3aed" />
+  <img alt="Version" src="https://img.shields.io/badge/version-1.2.0-7c3aed" />
+  <a href="https://github.com/theshakhawat/AutoFill-By-Ai/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/theshakhawat/AutoFill-By-Ai/actions/workflows/ci.yml/badge.svg" /></a>
   <img alt="Privacy" src="https://img.shields.io/badge/tracking-none-16a34a" />
 </p>
 
@@ -141,10 +142,25 @@ background/service-worker.js  (icon spinner starts)
 
 The full policy is in [`privacy.html`](privacy.html).
 
+## 🧪 Development & tests
+
+The extension itself has no build step and no dependencies. Node is used only for tests and packaging.
+
+```bash
+npm install          # dev tools only (Playwright)
+npm test             # syntax/encoding check + unit tests + e2e tests
+npm run test:unit    # fast unit tests (node:test): phone rules, classifier, model filter, prompt
+npm run test:e2e     # Playwright: real browser, fixture pages in tests/fixtures/
+```
+
+- Locally the e2e tests use your installed Google Chrome. On CI, Playwright installs Chromium.
+- GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs everything on every push and pull request, and uploads the built zip as an artifact.
+- The `tests/fixtures/csp-strict.html` page is served with `Content-Security-Policy: style-src 'self'`. It checks that the notification still looks right on high-security sites.
+
 ## 📦 Build for the Chrome Web Store
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\build.ps1
+```bash
+npm run build        # or: node build.mjs   (Windows: .\build.ps1)
 ```
 
 This creates `dist/autofill-by-ai-v<version>.zip`, which leaves out `test/`, `store/` and the docs. Listing text, permission justifications and data-use answers are in [`store/listing.md`](store/listing.md).

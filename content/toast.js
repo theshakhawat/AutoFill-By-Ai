@@ -50,6 +50,23 @@
     .bar { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--accent, #4f46e5); opacity: .35; width: 100%; transform-origin: left; }
   `;
 
+  // Constructable stylesheets are not blocked by a page's CSP (style-src); fall back to <style>.
+  A.applyStyles =
+    A.applyStyles ||
+    function applyStyles(root, css) {
+      try {
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync(css);
+        root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
+        return;
+      } catch {
+        // Older engines / cross-document issues.
+      }
+      const style = document.createElement('style');
+      style.textContent = css;
+      (root.head || root).appendChild(style);
+    };
+
   const ACCENT = { loading: '#4f46e5', success: '#16a34a', warn: '#d97706', error: '#dc2626' };
   const ICON = { success: '✓', warn: '!', error: '✕' };
 
@@ -59,11 +76,10 @@
       host = document.createElement('div');
       host.id = HOST_ID;
       const shadow = host.attachShadow({ mode: 'open' });
-      const style = document.createElement('style');
-      style.textContent = CSS;
+      A.applyStyles(shadow, CSS);
       const wrap = document.createElement('div');
       wrap.className = 'wrap';
-      shadow.append(style, wrap);
+      shadow.append(wrap);
       (document.body || document.documentElement).appendChild(host);
     }
     return host.shadowRoot.querySelector('.wrap');

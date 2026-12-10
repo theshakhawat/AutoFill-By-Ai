@@ -6,20 +6,19 @@
   const HIGHLIGHT_CLASS = 'afba-filled';
   const history = []; // { el, restore() }
 
-  function ensureStyle(root) {
-    const host = root && root.head ? root.head : root;
-    if (!host || host.querySelector?.('style[data-afba]')) return;
-    const style = document.createElement('style');
-    style.setAttribute('data-afba', '');
-    style.textContent =
-      '.' + HIGHLIGHT_CLASS + '{outline:2px solid #22c55e !important;outline-offset:1px !important;' +
-      'box-shadow:0 0 0 4px rgba(34,197,94,.18) !important;transition:outline-color .3s ease;}';
-    host.appendChild(style);
-  }
+  const HIGHLIGHT_CSS =
+    '.' + HIGHLIGHT_CLASS + '{outline:2px solid #22c55e !important;outline-offset:1px !important;' +
+    'box-shadow:0 0 0 4px rgba(34,197,94,.18) !important;transition:outline-color .3s ease;}';
+  const styledRoots = new WeakSet();
 
+  // The document gets this CSS from the service worker (chrome.scripting.insertCSS), which a
+  // page's CSP can't block. Shadow roots don't inherit it, so they get an adopted stylesheet.
   function highlight(el) {
     const root = el.getRootNode();
-    ensureStyle(root === document ? document : root);
+    if (root !== document && root instanceof ShadowRoot && !styledRoots.has(root) && A.applyStyles) {
+      A.applyStyles(root, HIGHLIGHT_CSS);
+      styledRoots.add(root);
+    }
     el.classList.add(HIGHLIGHT_CLASS);
   }
 
@@ -181,5 +180,5 @@
     document.querySelectorAll('.' + HIGHLIGHT_CLASS).forEach((el) => el.classList.remove(HIGHLIGHT_CLASS));
   }
 
-  A.filler = { fillField, clear, removeHighlights };
+  A.filler = { fillField, clear, removeHighlights, HIGHLIGHT_CSS };
 })();

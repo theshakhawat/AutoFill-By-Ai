@@ -19,19 +19,26 @@ const busyTabs = new Set();
 
 // ---------- Injection helpers ----------
 
+// Highlight style for filled fields. Injected by the extension, so the page's CSP can't block it.
+const HIGHLIGHT_CSS =
+  '.afba-filled{outline:2px solid #22c55e !important;outline-offset:1px !important;' +
+  'box-shadow:0 0 0 4px rgba(34,197,94,.18) !important;transition:outline-color .3s ease;}';
+
 // Returns true if injected into all frames, false if only the top frame. Throws on restricted pages.
 async function inject(tabId) {
+  let allFrames = true;
   try {
     await chrome.scripting.executeScript({ target: { tabId, allFrames: true }, files: CONTENT_FILES });
-    return true;
   } catch {
+    allFrames = false;
     try {
       await chrome.scripting.executeScript({ target: { tabId }, files: CONTENT_FILES });
-      return false;
     } catch {
       throw new Error(RESTRICTED_MSG);
     }
   }
+  chrome.scripting.insertCSS({ target: allFrames ? { tabId, allFrames: true } : { tabId }, css: HIGHLIGHT_CSS }).catch(() => {});
+  return allFrames;
 }
 
 async function runInFrames(tabId, allFrames, func, args = []) {
