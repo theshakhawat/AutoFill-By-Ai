@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Create your account – Brightlane</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 14px/1.45 "Segoe UI", system-ui, sans-serif; color: #1f2937; background: #f4f5fb; }
+    .top { height: 60px; background: #fff; border-bottom: 1px solid #e5e7eb; display: flex; align-items: center; padding: 0 40px; gap: 10px; }
+    .brand { font-weight: 700; font-size: 18px; color: #111827; display: flex; align-items: center; gap: 8px; }
+    .dot { width: 26px; height: 26px; border-radius: 8px; background: linear-gradient(135deg, #0ea5e9, #2563eb); }
+    .top nav { margin-left: auto; display: flex; gap: 24px; color: #6b7280; }
+    main { max-width: 880px; margin: 34px auto; background: #fff; border-radius: 14px; box-shadow: 0 6px 24px rgba(17, 24, 39, .07); padding: 30px 36px 28px; }
+    h1 { margin: 0 0 4px; font-size: 24px; }
+    .lead { margin: 0 0 22px; color: #6b7280; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 22px; }
+    .full { grid-column: 1 / -1; }
+    label.l { display: block; font-weight: 600; font-size: 13px; margin-bottom: 5px; }
+    input[type=text], input[type=email], input[type=tel], input[type=password], input[type=date], select, textarea {
+      width: 100%; padding: 9px 11px; border: 1px solid #d1d5db; border-radius: 8px; font: inherit; background: #fff; color: #111827;
+    }
+    textarea { height: 62px; resize: none; }
+    .hint { font-size: 12px; color: #9ca3af; margin-top: 3px; }
+    .radios { display: flex; gap: 18px; padding-top: 6px; }
+    .radios label, .check { display: flex; align-items: center; gap: 6px; font-weight: 400; }
+    .foot { display: flex; align-items: center; justify-content: space-between; margin-top: 18px; }
+    button { background: #2563eb; color: #fff; border: 0; border-radius: 8px; padding: 10px 22px; font: 600 14px inherit; font-family: inherit; }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <div class="brand"><span class="dot"></span> Brightlane</div>
+    <nav><span>Features</span><span>Pricing</span><span>Sign in</span></nav>
+  </div>
+  <main>
+    <h1>Create your account</h1>
+    <p class="lead">Start your 14-day free trial. No credit card needed.</p>
+    <form class="grid" onsubmit="event.preventDefault()">
+      <div><label class="l" for="first">First name</label><input type="text" id="first" name="first_name" placeholder="Enter your first name" /></div>
+      <div><label class="l" for="last">Last name</label><input type="text" id="last" name="last_name" placeholder="Enter your last name" /></div>
+      <div><label class="l" for="email">Email address</label><input type="email" id="email" name="email" placeholder="you@example.com" /></div>
+      <div><label class="l" for="phone">Mobile number</label><input type="tel" id="phone" name="phone" placeholder="01XXXXXXXXX" /><div class="hint">11 digits, starting with 01</div></div>
+      <div><label class="l" for="dob">Date of birth</label><input type="date" id="dob" name="dob" /></div>
+      <div><label class="l">Gender</label>
+        <div class="radios">
+          <label><input type="radio" name="gender" value="male" /> Male</label>
+          <label><input type="radio" name="gender" value="female" /> Female</label>
+          <label><input type="radio" name="gender" value="other" /> Other</label>
+        </div>
+      </div>
+      <div><label class="l" for="city">City</label><input type="text" id="city" name="city" placeholder="City" /></div>
+      <div><label class="l" for="country">Country</label>
+        <select id="country" name="country">
+          <option value="">Select your country</option>
+          <option value="BD">Bangladesh</option><option value="IN">India</option><option value="PK">Pakistan</option>
+          <option value="GB">United Kingdom</option><option value="US">United States</option>
+        </select>
+      </div>
+      <div class="full"><label class="l" for="about">What will you use Brightlane for?</label><textarea id="about" name="about" placeholder="Tell us a little about your work"></textarea></div>
+      <div><label class="l" for="pw">Password</label><input type="password" id="pw" name="password" placeholder="At least 8 characters" /></div>
+      <div><label class="l" for="pw2">Confirm password</label><input type="password" id="pw2" name="confirm_password" placeholder="Repeat your password" /></div>
+      <div class="full foot">
+        <label class="check"><input type="checkbox" id="terms" name="terms" /> I agree to the Terms of Service and Privacy Policy</label>
+        <button type="submit">Create account</button>
+      </div>
+    </form>
+  </main>
+</body>
+</html>

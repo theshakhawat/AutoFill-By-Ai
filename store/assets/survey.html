@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Volunteer sign-up 2026</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 14px/1.45 "Segoe UI", system-ui, sans-serif; color: #202124; background: #ede7f6; }
+    .wrap { width: 720px; margin: 14px auto; }
+    .card { background: #fff; border-radius: 8px; border: 1px solid #dadce0; padding: 16px 22px; margin-bottom: 10px; }
+    .head { border-top: 10px solid #673ab7; }
+    .head h1 { margin: 0 0 4px; font-size: 26px; font-weight: 400; }
+    .head p { margin: 0; color: #5f6368; }
+    .q { font-size: 15px; margin-bottom: 10px; }
+    .q .req { color: #d93025; }
+    input.line { width: 55%; border: 0; border-bottom: 1px solid #dadce0; padding: 6px 0; font: inherit; outline: none; }
+    [role=radio], [role=checkbox] { display: flex; align-items: center; gap: 10px; padding: 5px 0; cursor: pointer; }
+    [role=radio]::before, [role=checkbox]::before { content: ""; width: 16px; height: 16px; border: 2px solid #5f6368; flex: none; }
+    [role=radio]::before { border-radius: 50%; }
+    [role=checkbox]::before { border-radius: 3px; }
+    [role=radio][aria-checked=true]::before { border-color: #673ab7; background: radial-gradient(#673ab7 45%, #fff 50%); }
+    [role=checkbox][aria-checked=true]::before { border-color: #673ab7; background: #673ab7; box-shadow: inset 0 0 0 2px #fff; }
+    .opts { display: flex; gap: 28px; }
+    select { padding: 8px 10px; border: 1px solid #dadce0; border-radius: 4px; font: inherit; min-width: 220px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card head">
+      <h1>Volunteer sign-up 2026</h1>
+      <p>Help us run the community book fair. It takes about 2 minutes.</p>
+    </div>
+    <div class="card"><div class="q">Your full name <span class="req">*</span></div><input class="line" id="name" aria-label="Your full name" placeholder="Your answer" /></div>
+    <div class="card"><div class="q">Email <span class="req">*</span></div><input class="line" id="email" type="email" aria-label="Email" placeholder="Your answer" /></div>
+    <div class="card">
+      <div class="q" id="g-q">Gender</div>
+      <div role="radiogroup" aria-labelledby="g-q" class="opts">
+        <div role="radio" aria-checked="false" data-value="Male" aria-label="Male">Male</div>
+        <div role="radio" aria-checked="false" data-value="Female" aria-label="Female">Female</div>
+        <div role="radio" aria-checked="false" data-value="Prefer not to say" aria-label="Prefer not to say">Prefer not to say</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="q"><label for="div">Which division do you live in?</label></div>
+      <select id="div"><option value="">Choose</option><option>Dhaka</option><option>Chattogram</option><option>Sylhet</option><option>Rajshahi</option><option>Khulna</option></select>
+    </div>
+    <div class="card" id="days">
+      <div class="q" id="d-q">Which days can you help?</div>
+      <div class="opts" role="group" aria-labelledby="d-q">
+        <div role="checkbox" aria-checked="false" aria-label="Friday">Friday</div>
+        <div role="checkbox" aria-checked="false" aria-label="Saturday">Saturday</div>
+        <div role="checkbox" aria-checked="false" aria-label="Sunday">Sunday</div>
+      </div>
+    </div>
+    <div class="card"><div class="q">Why would you like to volunteer?</div><input class="line" id="why" style="width:100%" aria-label="Why would you like to volunteer?" placeholder="Your answer" /></div>
+  </div>
+  <script>
+    document.querySelectorAll('[role=radio]').forEach((r) => r.addEventListener('click', () => {
+      document.querySelectorAll('[role=radio]').forEach((x) => x.setAttribute('aria-checked', String(x === r)));
+    }));
+    document.querySelectorAll('[role=checkbox]').forEach((c) => c.addEventListener('click', () => {
+      c.setAttribute('aria-checked', String(c.getAttribute('aria-checked') !== 'true'));
+    }));
+  </script>
+</body>
+</html>
