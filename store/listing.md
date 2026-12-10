@@ -1,77 +1,140 @@
 # Chrome Web Store – listing & dashboard answers
 
-Copy these into the Developer Dashboard when you submit.
+Copy these into the Developer Dashboard when you submit. The wording avoids the most common rejection reasons:
+- a long list of brand names in the description (keyword spam)
+- seeming to belong to Google, OpenAI or another AI company
+- seeming to encourage fake sign-ups on other people's sites
+- claims that go beyond what the extension does
+- weak permission justifications
+- a missing privacy policy
 
-## Store listing
+## Store listing tab
 
-**Name:** AutoFill By AI
-
-**Summary (max 132 chars):**
-Fill any web form in one click with realistic data. Works with free AI (Gemini, Groq, OpenRouter…) or no AI at all.
-
-**Category:** Developer Tools (alternative: Productivity)
-
-**Language:** English
+**Title and summary** come from `manifest.json` and can't be edited in the dashboard:
+- Title: AutoFill By AI
+- Summary: Fill any web form in one click with realistic data, using your own AI key: Gemini, OpenRouter, Groq, OpenAI, Claude and more.
 
 **Description:**
-AutoFill By AI fills web forms for you in one click. It reads each field's label, placeholder and helper text, understands what the field is asking for, and enters realistic data that fits.
+```
+AutoFill By AI fills web forms with realistic sample data in one click. It is built for developers, QA testers and designers who need to test their own sign-up, checkout-free and contact forms again and again.
 
-What it does
-• Detects every input, drop-down, radio button, checkbox, text area and rich-text box on the page
-• Understands context: "Please enter your name" gets a real-looking name, "Email address" gets a valid email, "Mobile number" gets a correctly formatted phone number
-• Uses one consistent person per fill: the same name in every name field, an email that matches the name, a matching city / state / postal code
-• Country-aware: detects the country from the page (phone placeholder such as +880, country fields, language, domain) and uses that country's phone format and addresses – e.g. Bangladeshi mobile numbers are always 11 digits (01XXXXXXXXX)
-• Respects field rules: max length, patterns, min/max, date formats and drop-down options
-• Works with React, Vue and Angular forms, Google Forms, custom drop-downs (React-Select, Select2, MUI) and date pickers
+How it works
+It reads each field's label, placeholder and helper text, works out what the field is asking for, and enters data that fits. A name field gets a realistic name, an email field gets a valid email address, and a phone field gets a correctly formatted number for the detected country.
+
+Features
+• Fills text boxes, drop-downs, radio buttons, checkboxes, text areas and rich-text editors
+• One consistent sample person per fill: the same name everywhere, a matching email, and a city, state and postal code that belong together
+• Country-aware phone numbers and addresses for 35 countries (for example, Bangladeshi mobile numbers are always 11 digits)
+• Respects field rules such as max length, patterns, min/max values, date formats and the available options
+• Works with React, Vue and Angular forms, Google Forms, common custom drop-downs and date pickers
 • Multi-step forms: when the next step appears, it is filled as the same person
-• File uploads get a sample photo or a PDF CV, made on your device
-• Click the toolbar icon, right-click a page and choose "Fill all inputs", or press Alt+Shift+F. Right-click a single field and choose "Fill this field" to refill just that one
-• A loading spinner on the icon, a notification at the bottom-right with a short sound, and Undo or Regenerate in one click
+• File upload fields get a sample image or a sample PDF, created on your device
+• Start it from the toolbar icon, the right-click menu ("Fill all inputs" or "Fill this field"), or Alt+Shift+F
+• Shows a progress spinner and a short notification, with Undo and Regenerate
 
-Bring your own AI – 12 providers, many free
-Google Gemini, OpenRouter, Groq, Cerebras, SambaNova, NVIDIA NIM, Mistral, Hugging Face, OpenAI, Anthropic (Claude), DeepSeek and Together AI. Paste your API key and click "Load models". Only fast text models are shown, so fills stay quick. No AI key? The extension still works with its built-in realistic data generator.
+Optional AI
+You can connect your own API key from a supported AI provider (for example Google Gemini, Groq or OpenRouter, several of which offer free tiers) for smarter answers to open questions. Without a key, the built-in sample data generator is used.
 
-Privacy first
-• No account, no server, no analytics, no tracking
-• Your API key stays on your computer
-• Only field descriptions (labels, placeholders, options) are sent to the AI provider you choose – never existing values, passwords or payment details
-• Payment / credit-card fields are never filled
+Privacy
+• No account, no server of our own, no analytics, no tracking
+• Your API key is stored only on your device
+• With AI turned on, only field descriptions (labels, placeholders, options) and the page title/domain are sent to the provider you chose. Existing values, passwords and payment details are never sent
+• Payment and credit-card fields are never filled
 
-Great for developers, QA testers and designers who fill the same forms again and again.
+Please use it to test forms you own or are allowed to test. The data it enters is sample data, not real personal information.
 
-## Images to prepare
-- Store icon: 128×128 – use `icons/icon128.png`
-- Screenshots: at least 1, up to 5, **1280×800** (or 640×400) PNG/JPG – e.g. (1) filled form with the bottom-right notification, (2) Settings page with model list, (3) before/after of a signup form
-- Small promo tile: 440×280 (optional but recommended)
+AutoFill By AI is an independent project and is not affiliated with or endorsed by Google, OpenAI, Anthropic or any other AI provider mentioned.
+```
+
+**Other fields:**
+
+| Field | Value |
+| --- | --- |
+| Category | Developer Tools |
+| Language | English |
+| Store icon (128×128) | `icons/icon128.png` (must match the extension's icon) |
+| Global promo video | leave empty |
+| Screenshots (1280×800) | `store/assets/out/1-filled-form.png` … `5-survey.png`, in that order |
+| Small promo tile (440×280) | `store/assets/out/promo-small.png` |
+| Marquee promo tile (1400×560) | `store/assets/out/promo-marquee.png` (optional) |
+| Official URL | leave empty (needs a verified domain) |
+| Homepage URL | `https://github.com/theshakhawat/AutoFill-By-Ai` |
+| Support URL | `https://github.com/theshakhawat/AutoFill-By-Ai/issues` |
+| Mature content | No |
+
+The images are made with the real extension code by `node scripts/make-assets.mjs`. The demo forms are in `store/assets/`. Don't use screenshots of real websites or other companies' logos.
 
 ## Privacy tab
 
 **Single purpose description:**
-Fill web forms on the current page with realistic sample data, optionally generated by an AI provider the user configures.
+```
+Fill web forms on the current page with realistic sample data for testing, optionally generated by an AI provider the user configures with their own API key.
+```
 
 **Permission justifications:**
-- `activeTab`: Gives temporary access to the tab only when the user clicks the extension or presses its shortcut, so the extension can read form fields and fill them on that page.
-- `scripting`: Injects the form-scanning and filling script into the active tab at the moment the user requests a fill. No scripts run on pages otherwise.
-- `storage`: Saves the user's settings, chosen model and API key locally on the device.
-- `contextMenus`: Adds "Fill all inputs" to the page's right-click menu, "Fill this field" to the right-click menu of input fields, and "Settings" / "Undo last fill" items to the toolbar icon's right-click menu.
-- `offscreen`: Creates an offscreen document only to play a short notification sound when a fill finishes (the service worker can't play audio).
-- Host permissions (api.openai.com, api.anthropic.com, generativelanguage.googleapis.com, openrouter.ai, api.groq.com, api.cerebras.ai, api.sambanova.ai, integrate.api.nvidia.com, api.deepseek.com, api.mistral.ai, router.huggingface.co, api.together.xyz): The user picks one of these AI providers and enters their own API key. The extension calls only that provider, to list its models and to generate form values. No other host is contacted.
 
-**Remote code:** No, I am not using remote code. (All JavaScript is included in the package; the AI only returns JSON data.)
+`activeTab`
+```
+Gives temporary access to the current tab only when the user clicks the toolbar icon, uses the right-click menu item, or presses the keyboard shortcut, so the extension can read the form fields on that page and fill them.
+```
 
-**Data usage – what the extension collects:**
-- ☑ *Authentication information* – the user's API key, stored locally and sent only to the chosen AI provider.
-- ☑ *Website content* – descriptions of form fields (labels, placeholders, options) and the page title/domain, sent to the user-chosen AI provider only when the user triggers a fill with AI enabled.
-- Everything else: not collected.
+`scripting`
+```
+Injects the form-scanning and form-filling scripts into the active tab at the moment the user starts a fill. No script runs on any page unless the user asks for a fill.
+```
 
-**Certifications (check all three):**
-- I do not sell or transfer user data to third parties, outside of the approved use cases
-- I do not use or transfer user data for purposes that are unrelated to my item's single purpose
-- I do not use or transfer user data to determine creditworthiness or for lending purposes
+`storage`
+```
+Saves the user's settings, chosen AI provider and model, and the user's API key locally on the device (chrome.storage.local). Nothing is synced or sent to a server of ours.
+```
 
-**Privacy policy URL:** host `privacy.html` publicly (e.g. GitHub Pages: `https://<your-username>.github.io/autofill-by-ai/privacy.html`) and paste the URL here.
+`contextMenus`
+```
+Adds "Fill all inputs" to the page's right-click menu, "Fill this field" to the right-click menu of input fields, and "Settings" and "Undo last fill" to the toolbar icon's right-click menu.
+```
+
+`offscreen`
+```
+Creates an offscreen document only to play a short notification sound when a fill finishes, because the extension service worker cannot play audio.
+```
+
+Host permissions
+```
+These are the API addresses of the supported AI providers (Google Gemini, OpenRouter, Groq, Cerebras, SambaNova, NVIDIA, Mistral, Hugging Face, OpenAI, Anthropic, DeepSeek, Together AI). The user chooses one provider and enters their own API key. The extension contacts only that provider, to list its models and to generate form values. These hosts are not used to read or change any website.
+```
+
+**Remote code:** "No, I am not using remote code". If a justification is asked for:
+```
+All JavaScript is included in the package. The AI provider only returns JSON data (text values for form fields), which is never executed as code.
+```
+
+**Data usage:** tick only these two:
+- ☑ Authentication information: the user's API key, stored locally and sent only to the chosen AI provider.
+- ☑ Website content: descriptions of form fields and the page title/domain, sent to the user-chosen AI provider only when the user starts a fill with AI turned on.
+
+Leave the rest unticked: Personally identifiable information, Health, Financial and payment, Personal communications, Location, Web history, User activity.
+
+**Certifications:** tick all three.
+
+**Privacy policy URL:**
+```
+https://theshakhawat.github.io/AutoFill-By-Ai/privacy.html
+```
+To turn it on: repo → Settings → Pages → "Deploy from a branch" → `main` / root → Save. Then open the URL to make sure it loads.
+
+## Distribution tab
+- Payments: Free
+- Visibility: Public
+- Regions: All regions
+
+## Before you submit
+- [ ] Contact email verified (dashboard → Settings → Account)
+- [ ] Privacy policy URL opens in the browser
+- [ ] Screenshots are exactly 1280×800 and show only the demo pages
+- [ ] Description has the "not affiliated" line and the "test forms you own" line
+- [ ] The zip's version is higher than any version uploaded before
 
 ## Before each release
-1. Bump `version` in `manifest.json`.
-2. Run `powershell -ExecutionPolicy Bypass -File .\build.ps1`.
-3. Upload `dist/autofill-by-ai-v<version>.zip`.
+1. Bump `version` in `manifest.json` and `package.json`.
+2. Run `npm test`, then `npm run build`.
+3. Open the existing item → Package → Upload new package → `dist/autofill-by-ai-v<version>.zip`. Don't create a new item.
